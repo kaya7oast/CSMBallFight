@@ -1,8 +1,10 @@
 """
-YORU, the War Devil (380 HP), and ASA, whose body it is.
+YORU, the War Devil (250 HP), and ASA, whose body it is.
 - Passive TWO OF THEM: they swap every few attacks. Asa is clumsy, but the things she cares about make much
   better weapons, so her uniform sword is the hardest single cut in the kit.
 - Passive ARMS RACE: a projectile that gets close can be grabbed and turned into her next weapon (+50%).
+- LAST STAND: once, at 1 HP, America pays. 7 hits cost a citizen each instead, and every one makes her weapons 3%
+  stronger.
 - BUCKY: nobody feels good about it.
 """
 from ..kit import *
@@ -113,12 +115,47 @@ class Yoru(Kit):
     MOVES = {"YORU": ["spine", "grenade", "tank", "rifle", "bucky", "spear"], "ASA": ["uniform", "aquarium", "trip", "bucky", "aquarium", "throw"]}
 
     def __init__(self, x, y):
-        super().__init__("YORU", x, y, 380, WAR, 24, 225.0, 1.6)
-        self.turn, self.stock, self.weapon, self.grab, self.dmg_mult = 3, 0, None, 0.0, 1.3
+        super().__init__("YORU", x, y, 250, WAR, 24, 225.0, 1.6)
+        self.turn, self.stock, self.weapon, self.grab, self.dmg_mult = 3, 0, None, 0.0, 1.1
         self.talk = None
+        self.lives, self.spent, self.safe = 0, False, 0.0        # the American contract
+
+    @property
+    def hp_label(self):
+        return f"{self.lives} LIVES LEFT" if self.lives else None
+
+    def dying(self):
+        if self.spent:
+            return False
+        self.spent, self.lives, self.safe = True, 7, 0.8
+        self.stop()
+        self.hp = 1.0
+        if self.type == "ASA":
+            self.become("YORU", WAR, 225.0, 1.6)
+            self.dmg_mult = 1.1
+        self.turn = 99                                            # Asa doesn't get to see this
+        self.world["effects"].append(Shock(self.x, self.y, 170, WAR, 0.5))
+        from ..juice import BigText
+        self.world["effects_top"].append(BigText("GOD BLESS AMERICA", (255, 150, 90), None, 44, 1.4, "seven of them will do"))
+        return True
+
+    def receive_damage(self, amount, attacker, world):
+        """On her last HP, a hit costs somebody else's life. And War makes weapons out of the dead."""
+        if self.spent and self.alive and not self.in_air and self.armor > 0 and (self.safe > 0 or self.lives):
+            if self.safe <= 0:
+                self.lives -= 1
+                self.safe = 0.22                                  # one flurry can't eat all seven
+                self.dmg_mult += 0.03
+                self.hit_flash = 0.14
+                splat(world, self.x, self.y, 12)
+                SFX_HEAVY.play()
+                say(world, self.x, self.y - 54, "a citizen died. +3% damage" if self.lives else "nobody left.", (255, 206, 170), 15, 0.9)
+            return False
+        return super().receive_damage(amount, attacker, world)
 
     def passive(self, dt):
         self.grab -= dt
+        self.safe -= dt
         if self.grab <= 0 and self.type == "YORU":
             for p in self.world["projectiles"]:
                 o = getattr(p, "owner", None)
@@ -132,11 +169,11 @@ class Yoru(Kit):
         self.turn -= 1
         if self.turn < 0:
             if self.type == "YORU":
-                self.become("ASA", ASAC, 205.0, 1.9)
-                self.dmg_mult, self.turn = 1.15, 2
+                self.become("ASA", ASAC, 220.0, 1.6)
+                self.dmg_mult, self.turn = 1.2, 2
             else:
                 self.become("YORU", WAR, 225.0, 1.75)
-                self.dmg_mult, self.turn = 1.3, 4
+                self.dmg_mult, self.turn = 1.1, 4
             self.world["effects"].append(Shock(self.x, self.y, 70, self.color, 0.35))
         return super().choose()
 
@@ -227,15 +264,20 @@ class Yoru(Kit):
         k = self.power()
         self.weapon = ["uniform_sword", 128, 0]
         yield from self.windup(0.6, e)
-        yield from self.dash(aim(self, e), 840, 0.4, 31 * k, 520, home=2.5, e=e, reach=30)
+        yield from self.dash(aim(self, e), 840, 0.4, 31 * k, 520, home=4.5, e=e, reach=30)
         cut(self.world, self.x, self.y, self.angle, 220, (170, 200, 255))
 
     def m_trip(self, e):
-        yield from self.dash(aim(self, e), 520, 0.28, 8, 200, home=3, e=e)
-        self.say("ah--!", (200, 214, 240), 17)
-        self.slip = 0.55
-        splat(self.world, self.x, self.y, 5, (220, 214, 206), 140)
-        yield from self.wait(0.6)
+        """Trips over nothing and takes everybody down with her."""
+        yield from self.dash(aim(self, e), 620, 0.55, 6, 0, home=5, e=e, stop=True)
+        self.say("ah--!", (200, 214, 240), 20)
+        self.slip = 0.5
+        yield from self.wait(0.12)
+        self.world["shake"] = max(self.world["shake"], 7)
+        self.world["effects"].append(Shock(self.x, self.y, 84, ASAC, 0.35))
+        splat(self.world, self.x, self.y, 6, (220, 214, 206), 160)
+        area(self, self.foes, self.world, self.x, self.y, 74, 12, 420, daze=1.6)
+        yield from self.wait(0.35)
 
     def m_aquarium(self, e):
         """Nobody asked."""
@@ -254,7 +296,7 @@ class Yoru(Kit):
 
     def m_throw(self, e):
         for i in range(3):
-            self.shoot(aim(self, e) + random.uniform(-0.2, 0.2), 560, 7, pic=("knife", "fork", "door")[i], size=(46, 46, 60)[i], r=13, spin=8, kb=140)
+            self.shoot(aim(self, e) + random.uniform(-0.2, 0.2), 620, 11, home=1.2, pic=("knife", "fork", "door")[i], size=(46, 46, 60)[i], r=13, spin=8, kb=140)
             yield from self.wait(0.16, True)
 
     def stop(self):
@@ -262,6 +304,9 @@ class Yoru(Kit):
         super().stop()
 
     def over(self, surf):
+        for i in range(self.lives):                       # what is left of the contract
+            a = -math.pi / 2 + (i - (self.lives - 1) / 2) * 0.33
+            prop(surf, "bullet", self.x + math.cos(a) * 47, self.y + math.sin(a) * 47, 22, -math.pi / 2)
         if self.talk:
             bubble(surf, self.x, self.y - self.radius * 1.4, self.talk)
         if self.weapon:

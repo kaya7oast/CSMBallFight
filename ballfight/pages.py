@@ -39,6 +39,7 @@ MOVES = {
     "YORU": [("Weapons", "spine sword, grenades, spined rifle, giant sword"),
              ("Tank", "rolls in, fires three shells, rolls over you"),
              ("Arms race", "grabs a projectile: next weapon +50%"),
+             ("America", "once, at 1 HP: 7 hits kill a citizen instead, +3% damage each"),
              ("Bucky", "wants to be friends. the guilt slows you down"),
              ("Asa", "takes over at times. trips a lot, best sword of all"),
              ("Aquarium talk", "starfish facts. dazed, 25 damage, no escape")],
