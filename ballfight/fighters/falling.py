@@ -1,5 +1,5 @@
 """
-THE FALLING DEVIL (410 HP). A chef. Slow, polite, and "down" is wherever she says it is.
+THE FALLING DEVIL (435 HP). A chef. Slow, polite, and "down" is wherever she says it is.
 - Passive TRAUMA: the lower your HP, the harder you fall (up to +60% damage).
 - Passive SPARE ME A HEAD?: the first time she drops to half, she loses her head, looks for another one and heals.
 """
@@ -16,8 +16,8 @@ class Falling(Kit):
     MOVES = {"FALLING": ["flip", "cutlery", "arms", "serve", "door", "flip"]}
 
     def __init__(self, x, y):
-        super().__init__("FALLING", x, y, 410, CHEF, 29, 125.0, 1.9)
-        self.lost, self.swing, self.dmg_mult = False, 0.0, 1.12
+        super().__init__("FALLING", x, y, 435, CHEF, 29, 125.0, 1.9)
+        self.lost, self.swing, self.dmg_mult = False, 0.0, 1.21
 
     def hit(self, e, dmg, *a, **k):
         return super().hit(e, dmg * (1 + 0.6 * (1 - e.hp / e.max_hp)), *a, **k)

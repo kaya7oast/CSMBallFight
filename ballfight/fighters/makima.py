@@ -1,5 +1,5 @@
 """
-MAKIMA (280 HP). She hardly moves. Other people do things for her, and other people get hurt instead of her.
+MAKIMA (300 HP). She hardly moves. Other people do things for her, and other people get hurt instead of her.
 - Passive CITIZENS: 10 people. A hit lands on one of them first, and she only feels a third of it.
 - CONTROL: chains drop in somebody she owns (Angel, Reze, Quanxi, Aki, Power, Chainsaw Man) for one attack.
 - BIRTHDAY: if she is fighting Power, she remembers her birthday. Once.
@@ -96,7 +96,7 @@ class Makima(Kit):
     MOVES = {"MAKIMA": ["bang", "crush", "chains", "control", "control", "stare", "bang"]}
 
     def __init__(self, x, y):
-        super().__init__("MAKIMA", x, y, 280, MAK, 24, 150.0, 1.85)
+        super().__init__("MAKIMA", x, y, 300, MAK, 24, 150.0, 1.85)
         self.people, self.party, self.leash, self.beam = 10, False, [], None
 
     def receive_damage(self, amount, attacker, world):

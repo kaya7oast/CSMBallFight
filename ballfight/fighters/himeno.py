@@ -157,7 +157,7 @@ class Himeno(Kit):
     MOVES = {"HIMENO": ["choke", "swat", "smoke", "cut", "kiss", "choke"], "GHOST": ["swat", "barrage", "crush", "choke"]}
 
     def __init__(self, x, y):
-        super().__init__("HIMENO", x, y, 270, PINE, 24, 222.0, 1.8)
+        super().__init__("HIMENO", x, y, 270, PINE, 24, 222.0, 2.25)
         self.paid, self.sword, self.gone = 0, False, False
 
     def passive(self, dt):
@@ -175,7 +175,7 @@ class Himeno(Kit):
         self.gone = True
         self.stop()
         self.hp = self.max_hp * 0.42
-        self.become("GHOST", PALE, 135.0, 1.15, 32)
+        self.become("GHOST", PALE, 135.0, 1.45, 32)
         self.world["effects"].append(Shock(self.x, self.y, 170, PALE, 0.5))
         from ..juice import BigText
         self.world["effects_top"].append(BigText("TAKE ALL OF ME", (170, 220, 232), None, 48, 1.4, "the Ghost Devil"))

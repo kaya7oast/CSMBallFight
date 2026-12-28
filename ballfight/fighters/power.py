@@ -1,5 +1,5 @@
 """
-POWER (315 HP). Everything she makes is made of blood, so it costs her HP. She drinks it back.
+POWER (350 HP). Everything she makes is made of blood, so it costs her HP. She drinks it back.
 - Passive MEOWY: her cat sits with her, pounces on people, and purrs her better when she is hurt.
 - Passive LIAR: her HP bar claims whatever she likes.
 - BLOOD FIEND: once, below 35% HP. Heals, hits harder and stops paying for her weapons.
@@ -21,7 +21,7 @@ class Power(Kit):
     MOVES = {"POWER": ["hammer", "spears", "scythe", "drink", "boast", "trap"], "BLOODFIEND": ["claws", "lash", "hammer", "spears", "trap"]}
 
     def __init__(self, x, y):
-        super().__init__("POWER", x, y, 315, RED, 24, 230.0, 1.8)
+        super().__init__("POWER", x, y, 350, RED, 24, 230.0, 1.8)
         self.fiend, self.cat, self.paw, self.mood = False, [x, y], 5.0, "MEOWY"
         self.weapon, self.arc, self.sip, self.aura, self.lie, self.lie_t = None, [], None, 0.0, LIES[1], 0.0
 

@@ -1,5 +1,5 @@
 """
-REZE (330 HP). Sweet for about five seconds, then she pulls the pin.
+REZE (340 HP). Sweet for about five seconds, then she pulls the pin.
 Human: bombs left lying around, a kiss that hurts. BOMB: everything explodes, including the way she moves.
 - Passive SPARKS: in bomb form she drops a little charge every time she bounces off a wall.
 - HEAD THROW: exactly what it sounds like. - Dies with a bang.
@@ -19,8 +19,8 @@ class Reze(Kit):
     MOVES = {"REZE": ["toss", "kiss", "mines"], "BOMB": ["blastdash", "punch", "crackers", "head", "pillar", "blastdash"]}
 
     def __init__(self, x, y):
-        super().__init__("REZE", x, y, 330, VIOLET, 24, 235.0, 1.5)
-        self.n, self.drop, self.head = 0, 0.0, None
+        super().__init__("REZE", x, y, 340, VIOLET, 24, 235.0, 1.5)
+        self.n, self.drop, self.head, self.dmg_mult = 0, 0.0, None, 1.05
 
     def passive(self, dt):
         self.drop -= dt

@@ -1,5 +1,5 @@
 """
-SANTA CLAUS (300 HP). Contracts with the Doll, Curse and Hell Devils, and she is more than one person.
+SANTA CLAUS (325 HP). Contracts with the Doll, Curse and Hell Devils, and she is more than one person.
 - Passive DOLLS: every few seconds somebody she touched turns up to help (4 at most). One of them takes half of a big hit.
 - DOLL form below 60% HP: all those arms.
 - Below 30% she eats the Darkness Devil's flesh. In the dark she heals the whole time, unless you keep hitting her.
@@ -28,14 +28,14 @@ class Santa(Kit):
              "HELLDOLL": ["impale", "arms", "crawl", "heads", "hell"]}
 
     def __init__(self, x, y):
-        super().__init__("SANTA", x, y, 300, RUST, 24, 205.0, 1.95)
+        super().__init__("SANTA", x, y, 325, RUST, 24, 205.0, 1.95)
         self.dolls, self.next, self.calm, self.nails, self.nail, self.punch = [], 2.0, 9.0, {}, False, []
 
     def passive(self, dt):
         self.next -= dt
         self.calm += dt
         if self.next <= 0 and len(self.dolls) < 4:
-            self.next = 4.2
+            self.next = 3.6
             self.dolls.append([random.choice(DOLLS), self.x, self.y])
         for i, d in enumerate(self.dolls):
             a = self.age * 0.8 + i * math.tau / 4

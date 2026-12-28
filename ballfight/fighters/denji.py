@@ -1,5 +1,5 @@
 """
-DENJI (285 HP). Three forms.
+DENJI (295 HP). Three forms.
 Human: brawls and lets Pochita bite. As soon as he has blood to burn he pulls the cord.
 CHAINSAW MAN: heals 22% of what he deals and refills BLOOD with it. BLOOD drains all the time; at zero he is just Denji
   again until it comes back.
@@ -27,7 +27,7 @@ class Denji(Kit):
     }
 
     def __init__(self, x, y):
-        super().__init__("DENJI", x, y, 285, ORANGE, 24, 225.0, 1.9)
+        super().__init__("DENJI", x, y, 295, ORANGE, 24, 225.0, 1.9)
         self.blood, self.went, self.hook = 55.0, False, None      # hook = where the chain is attached
         self.pet, self.nip = [x, y], 2.5
 

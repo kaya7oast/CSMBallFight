@@ -240,7 +240,7 @@ class Shot:
     """Any projectile. pic = prop name. home = turn speed. burst = explosion radius when it lands."""
     def __init__(self, owner, x, y, a, speed, dmg, pic="bullet", size=30, r=10, life=2.0, home=0.0, kb=0.0, pierce=False, spin=0.0, burst=0, grav=None, done=None, target=None):
         self.owner, self.x, self.y = owner, x, y
-        speed *= 0.88
+        speed *= 0.93
         self.vx, self.vy = math.cos(a) * speed, math.sin(a) * speed
         self.dmg, self.pic, self.size, self.r, self.life = dmg, pic, size, r, life
         self.home, self.kb, self.pierce, self.spin, self.burst = home, kb, pierce, spin, burst
@@ -398,9 +398,9 @@ FIRE = {"REZE", "BOMB", "YORU", "ASA", "GUNFIEND"}      # whose blasts are real 
 UPRIGHT = {"door", "cloche", "snowball", "tank", "flesh"}
 
 
-TEMPO = 0.86          # how fast moves play out (1 = as written)
-REST = 1.22           # everybody waits this much longer between moves
-READY_T = 0.3         # everybody stops and gets ready for this long before a move
+TEMPO = 0.96          # how fast moves play out (1 = as written)
+REST = 0.87           # everybody waits this much longer between moves
+READY_T = 0.26         # everybody stops and gets ready for this long before a move
 
 
 class Decoy:

@@ -1,5 +1,5 @@
 """
-AKI (280 HP). Contracts, and every contract takes some of his life span (max HP).
+AKI (295 HP). Contracts, and every contract takes some of his life span (max HP).
 - KON: the Fox Devil bites a marked spot. - NAIL: three stabs on somebody and the Curse Devil comes to collect.
 - Passive FUTURE SIGHT: every few seconds he sees a hit coming and simply isn't there.
 - GUN FIEND: once, when he should have died. No more contracts, no more thinking. In his head it is a snowball fight.
@@ -70,7 +70,7 @@ class Aki(Kit):
     MOVES = {"AKI": ["cut", "kon", "nail", "nail", "flurry"], "GUNFIEND": ["burst", "cannon", "snowball", "headshot"]}
 
     def __init__(self, x, y):
-        super().__init__("AKI", x, y, 280, NAVY, 24, 220.0, 2.0)
+        super().__init__("AKI", x, y, 295, NAVY, 24, 220.0, 2.0)
         self.nails, self.eye, self.went, self.sword, self.line = {}, 3.0, False, None, 0.0
 
     def contract(self, n):

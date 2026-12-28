@@ -1,5 +1,5 @@
 """
-YORU, the War Devil (360 HP), and ASA, whose body it is.
+YORU, the War Devil (380 HP), and ASA, whose body it is.
 - Passive TWO OF THEM: they swap every few attacks. Asa is clumsy, but the things she cares about make much
   better weapons, so her uniform sword is the hardest single cut in the kit.
 - Passive ARMS RACE: a projectile that gets close can be grabbed and turned into her next weapon (+50%).
@@ -113,7 +113,7 @@ class Yoru(Kit):
     MOVES = {"YORU": ["spine", "grenade", "tank", "rifle", "bucky", "spear"], "ASA": ["uniform", "aquarium", "trip", "bucky", "aquarium", "throw"]}
 
     def __init__(self, x, y):
-        super().__init__("YORU", x, y, 360, WAR, 24, 225.0, 1.6)
+        super().__init__("YORU", x, y, 380, WAR, 24, 225.0, 1.6)
         self.turn, self.stock, self.weapon, self.grab, self.dmg_mult = 3, 0, None, 0.0, 1.3
         self.talk = None
 

@@ -1,5 +1,5 @@
 """
-THE DARKNESS DEVIL (365 HP). A primal fear. It has never died, and it is not in a hurry.
+THE DARKNESS DEVIL (385 HP). A primal fear. It has never died, and it is not in a hurry.
 - Passive PRIMAL FEAR: attack bars fill 40% slower while you are close to it, and it can't be pushed around.
 - ARMS: you look down and they are gone. No arms = 35% less damage for a while.
 - CROAK: everything goes quiet. You can't move, your bars freeze.
@@ -33,7 +33,7 @@ class Darkness(Kit):
     MOVES = {"DARKNESS": ["arms", "step", "croak", "lines", "night", "step"]}
 
     def __init__(self, x, y):
-        super().__init__("DARKNESS", x, y, 365, DARK, 28, 140.0, 1.5)
+        super().__init__("DARKNESS", x, y, 385, DARK, 28, 140.0, 1.5)
         self.fade, self.reach, self.dmg_mult = 255, 0.0, 1.15
 
     def passive(self, dt):
