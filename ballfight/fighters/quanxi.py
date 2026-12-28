@@ -1,5 +1,5 @@
 """
-QUANXI (250 HP), the first devil hunter. The fastest thing in the game, and she never comes alone.
+QUANXI (262 HP), the first devil hunter. The fastest thing in the game, and she never comes alone.
 - STILL CUT: she walks through everybody. Nothing happens. Then all the cuts happen.
 - Passive GIRLFRIENDS: Pingtsi, Long and Tsugihagi take turns helping. Pingtsi finds weak spots (+20% damage taken),
   Long breathes fire, Tsugihagi just hits people. Cosmo saves herself for the SUPER.
@@ -21,7 +21,7 @@ class Quanxi(Kit):
     MOVES = {"QUANXI": ["still", "volley", "blink", "rain", "dance"]}
 
     def __init__(self, x, y):
-        super().__init__("QUANXI", x, y, 250, BOW, 24, 280.0, 2.55)
+        super().__init__("QUANXI", x, y, 262, BOW, 24, 280.0, 2.55)
         self.spots, self.turn, self.next, self.weak, self.cuts = [[x, y] for _ in GIRLS], 0, 3.5, {}, []
 
     def receive_damage(self, amount, attacker, world):

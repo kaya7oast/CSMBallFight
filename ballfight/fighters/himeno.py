@@ -1,5 +1,5 @@
 """
-HIMENO (270 HP). Her contract is with the Ghost Devil, and it always wants another piece of her.
+HIMENO (295 HP). Her contract is with the Ghost Devil, and it always wants another piece of her.
 - GHOST'S ARM: nobody can see it. It just has you by the neck.
 - Passive PAYMENT: at 75 / 50 / 25% HP the Ghost takes a body part: one more arm in every attack and +10% damage.
 - "TAKE ALL OF ME": when she goes down she gives the Ghost everything, and the GHOST DEVIL finishes the fight for as
@@ -157,7 +157,7 @@ class Himeno(Kit):
     MOVES = {"HIMENO": ["choke", "swat", "smoke", "cut", "kiss", "choke"], "GHOST": ["swat", "barrage", "crush", "choke"]}
 
     def __init__(self, x, y):
-        super().__init__("HIMENO", x, y, 270, PINE, 24, 222.0, 2.25)
+        super().__init__("HIMENO", x, y, 295, PINE, 24, 222.0, 2.25)
         self.paid, self.sword, self.gone = 0, False, False
 
     def passive(self, dt):
