@@ -174,7 +174,7 @@ class Pages:
                 ("events", "Random events", "surprises in the middle of a match", SET["events"]),
                 ("music", "Music", "the background songs", SET["music"]),
                 ("sfx", "Sound effects", "chainsaws, guns, hits", SET["sfx"]),
-                ("voices", "Voices", "your clips from the sounds folder (see VOICE_CLIPS.txt)", SET["voices"]),
+                ("voices", "Voices", "your clips from the sounds folder", SET["voices"]),
                 ("shake", "Screen shake", "the camera kicks on big hits", SET["shake"]),
                 ("numbers", "Damage numbers", "and other pop-up words", SET["numbers"]),
                 ("moves", "Move names", "a small tag shows what everybody is using", SET["moves"]),

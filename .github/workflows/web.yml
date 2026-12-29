@@ -25,6 +25,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Get the voice clips ready
+        # Browsers only play .ogg here, so every audio or video file in sounds/ becomes a short, evenly loud .ogg.
+        run: |
+          shopt -s nullglob nocaseglob
+          files=(sounds/*.{mp3,wav,m4a,aac,flac,opus,mp4,mov,webm,ogg})
+          if [ ${#files[@]} -gt 0 ]; then
+            command -v ffmpeg || { sudo apt-get update -q; sudo apt-get install -yq ffmpeg; }
+            for f in "${files[@]}"; do
+              if ffmpeg -nostdin -y -loglevel error -i "$f" -vn -t 6 -ac 1 -ar 44100 -af "silenceremove=start_periods=1:start_threshold=-45dB,loudnorm=I=-16:TP=-1.5" -c:a libvorbis -q:a 3 /tmp/clip.ogg; then
+                rm "$f"; mv /tmp/clip.ogg "${f%.*}.ogg"
+              else
+                echo "::warning::could not read $f, skipped"; rm "$f"
+              fi
+            done
+          fi
+          ls -la sounds
       - name: Install pygbag
         run: pip install pygbag
       - name: Build web version

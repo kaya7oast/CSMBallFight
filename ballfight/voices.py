@@ -2,7 +2,7 @@
 Character voice clips (sounds/ folder, .ogg or .wav).
 
 speak("POWER", "super") plays power_super.ogg if it exists; missing clips are silently skipped, so
-anything can call it freely. The full list of names is in VOICE_CLIPS.txt. Each speaker (the part before the first "_") has a short cooldown
+anything can call it freely. The full list of names is in sounds/VOICE_CLIPS.txt. Each speaker (the part before the first "_") has a short cooldown
 so the same character doesn't talk over themselves. Turn everything off with VOICES_ON in config.
 """
 import os
@@ -33,7 +33,7 @@ def init_voices():
         try:
             snd = pygame.mixer.Sound(os.path.join(SOUND_DIR, fname))
             snd.set_volume(VOICE_VOLUME)
-            _SOUNDS[stem.lower()] = snd
+            _SOUNDS[stem.strip().lower().replace(" ", "_").replace("-", "_")] = snd
         except Exception as e:
             print(f"[Voice Warning] {fname}: {e}")
     print(f"[Voices] loaded {len(_SOUNDS)} clips")
@@ -61,7 +61,7 @@ def play_voice(*names, cooldown=0.8, maxtime=0):
 
 
 def speak(key, what, cooldown=0.0):
-    """speak("DENJI", "super") plays denji_super, denji_super2, denji_super3... whichever exist (see VOICE_CLIPS.txt)."""
+    """speak("DENJI", "super") plays denji_super, denji_super2, denji_super3... whichever exist (see sounds/VOICE_CLIPS.txt)."""
     if not _SOUNDS or not key:
         return False
     n = f"{key}_{what}".lower()

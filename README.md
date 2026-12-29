@@ -13,7 +13,7 @@ The **gear** has settings (stage, random events, sounds...), win stats and the C
 - `pages.py` - settings, stats, journal (the move texts are in `MOVES`)
 - `stages.py`, `events.py` - stages with hazards, random events (off by default)
 - `assets/` - pictures, `assets/props/` - weapons, `assets/stages/`, `audio/`
-- `sounds/` - drop voice clips here later. `old/` - leftovers, safe to delete
+- `sounds/` - voice clips (names are in `sounds/VOICE_CLIPS.txt`). `old/` - leftovers, safe to delete
 
 ## Adding a fighter
 1. Put the cut-out pictures in `assets/`.
@@ -28,3 +28,5 @@ Hit sparks: Sinestesia "Hit Animation 2" (CC0). Backgrounds in `assets/stages` a
 One-time setup: repo **Settings > Pages > Source: GitHub Actions**. Then open `https://<username>.github.io/<repo>/` on your phone.
 
 A fan project for fun. Chainsaw Man belongs to Tatsuki Fujimoto / Shueisha / MAPPA; the bridge artwork is by NUll.
+
+Snowball scene panels coloured by @FlamGraphicsART.

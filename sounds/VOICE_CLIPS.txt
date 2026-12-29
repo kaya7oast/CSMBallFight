@@ -1,5 +1,8 @@
 VOICE CLIPS
-Put short clips (.ogg works everywhere, .wav and .mp3 work on PC) in the "sounds" folder next to main.py.
+Put short clips in this folder. On GitHub: open the sounds folder > Add file > Upload files > Commit changes.
+The phone version rebuilds itself in about a minute. mp3, wav, m4a, ogg and even mp4/mov videos work there
+(they get converted, evened out in volume and cut at 6 seconds). On PC use ogg, wav or mp3.
+
 The file name decides when it plays. A name that isn't there is skipped, so add as few or as many as you like.
 Several takes: add a number, denji_super.ogg, denji_super2.ogg, denji_super3.ogg ... one is picked at random.
 1-2 seconds is best (supers up to 3). Turn them all off in Settings > Voices.
@@ -21,5 +24,6 @@ ONE MOVE (instead of _attack), for example
 FINISHING SCENES   winner_finish_loser
   makima_finish_power    makima_finish_denji    makima_finish_quanxi   makima_finish_reze
   quanxi_finish_santa    denji_finish_makima    denji_finish_reze      denji_finish_aki     denji_finish_santa
+  reze_finish_denji      darkness_finish_makima
   darkness_finish_denji  darkness_finish_power  darkness_finish_aki    darkness_finish_quanxi
   falling_finish_yoru

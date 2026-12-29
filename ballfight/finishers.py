@@ -104,6 +104,16 @@ def night(surf, top, bottom):
         pygame.draw.rect(surf, [int(a + (b - a) * k) for a, b in zip(top, bottom)], (0, i, W, 16))
 
 
+def card(s, surf, name, a, b, w, zoom=22, x=CX, y=CY, dx=0):
+    """One manga panel from a to b seconds, slowly zooming (or sliding by dx). True while it is up."""
+    if not a <= s.t < b:
+        return False
+    u = s.t - a
+    art(surf, "scenes/" + name, x + dx * u, y, w=int(w + zoom * u), anchor="center")
+    veil(surf, (0, 0, 0), 1 - u / 0.14)
+    return True
+
+
 class Finisher:
     def __init__(self, win, lose):
         self.win, self.lose = win, lose
@@ -236,82 +246,86 @@ def halloween(s, surf):
         bubble(surf, "halloween!", 390, 330, 26, (320, 420), min(1, max(0, t - 7.1) / 0.1))
 
 
-@scene(8.2, ("MAKIMA", "QUANXI"))
+@scene(10.6, ("MAKIMA", "QUANXI"))
 def my_women(s, surf):
     """She had already given up."""
+    card(s, surf, "beg", 0.0, 2.3, 540) or card(s, surf, "limbs", 2.3, 5.2, 512, 10) or card(s, surf, "corpse", 5.2, 7.0, 540, 26)
     t = s.t
-    if t < 2.7:
-        art(surf, "scenes/plead", CX, CY, w=int(560 + 34 * t), anchor="center")
-        bubble(surf, "I surrender.\nlet my girls live.", 300, 780, 22, (270, 560), min(1, max(0, t - 0.7) / 0.12))
-    elif t < 4.7:
-        art(surf, "scenes/corpse", CX, CY, w=int(540 + 26 * (t - 2.7)), anchor="center")
-        veil(surf, (0, 0, 0), 1 - (t - 2.7) / 0.2)
-    elif t < 5.2:
-        s.cue(4.7, SFX_SLASH.play)
-        k = (t - 4.7) / 0.5
-        w = int(10 * (1 - k)) + 1
-        pygame.draw.line(surf, (255, 255, 255), (-20, CY + 22), (-20 + (W + 40) * min(1, k * 4), CY - 14), w)
-    else:
-        s.cue(5.2, SFX_HEAVY.play)
-        art(surf, "scenes/heads", CX, CY, w=int(520 + 14 * (t - 5.2)), anchor="center")
+    if 7.0 <= t < 7.5:
+        s.cue(7.0, SFX_SLASH.play)
+        k = (t - 7.0) / 0.5
+        pygame.draw.line(surf, (255, 255, 255), (-20, CY + 22), (-20 + (W + 40) * min(1, k * 4), CY - 14), int(10 * (1 - k)) + 1)
+    elif t >= 7.5:
+        s.cue(7.5, SFX_HEAVY.play)
+        card(s, surf, "heads", 7.5, 99, 520, 14)
 
 
-@scene(7.6, ("DENJI", "AKI"))
+@scene(11.4, ("DENJI", "AKI"))
 def snowball(s, surf):
-    """In his head they were only playing."""
+    """In his head they were only playing. (Panels coloured by @FlamGraphicsART)"""
     t = s.t
-    war = 3.6 < t < 4.3
-    if war:                                                  # what it really looks like
-        s.cue(3.6, SFX_REV.play)
+    surf.fill((18, 17, 24))
+    if t < 1.9:
+        s.cue(0.9, SFX_WHOOSH.play)
+        art(surf, "scenes/snow_denji", CX, CY, h=int(960 + 34 * t), anchor="center")
+    elif t < 6.1:
+        s.cue(1.9, SFX_HIT.play)
+        card(s, surf, "snow_hit", 1.9, 3.0, 540) or card(s, surf, "snow_aki", 3.0, 4.4, 540, 30) or card(s, surf, "snow_why", 4.4, 6.1, 540)
+    elif t < 7.0:                                            # what it really looks like
+        s.cue(6.1, SFX_REV.play)
         surf.fill((16, 10, 12))
         glow(surf, CX, 520, 380, (190, 50, 24), 0.8)
         art(surf, "gunfiend_full", 380, 800, h=430)
         pic(surf, "CSM", 130, 640, 74, 0, True)
         s.shake = 7
         return
-    surf.fill((232, 236, 242))
-    pygame.draw.ellipse(surf, (246, 248, 252), (-160, 690, W + 320, 460))
-    last = seg(t, 5.0, 6.4)
-    pic(surf, "DENJI", 112, 690 + 5 * math.sin(t * 6), 52, 0, True)
-    pic(surf, "AKI", 428, 690 + 5 * math.sin(t * 6 + 2), 52, 0, False, 255 * (1 - last))
-    for i, (a, d) in enumerate(((0.6, 1), (1.5, -1), (2.4, 1), (4.4, -1))):
-        s.cue(a, SFX_WHOOSH.play)
-        u = (t - a) / 0.7
-        if 0 < u < 1:
-            x = 140 + 260 * (u if d < 0 else 1 - u)
-            prop(surf, "snowball", x, 660 - 210 * math.sin(u * math.pi), 34, u * 6)
-    bubble(surf, "come on, denji!", 380, 540, 20, (420, 640), min(1, max(0, t - 0.4) / 0.12) * (t < 2.3))
-    for x, y, k, a in s.bits:
-        pygame.draw.circle(surf, (255, 255, 255) if k > 0.6 else (206, 214, 226), (int((x + 26 * math.sin(t + a)) % W), int((y + 80 * k * t) % H)), int(2 + 3 * k))
-    if last:
-        prop(surf, "snowball", 428, 734, 34)
-    words(surf, "the snowball fight was over.", 300, 24, (92, 98, 116), seg(t, 5.7, 6.3))
+    elif t < 9.2:                                            # wide panel: slide from one side to the other
+        u = seg(t, 7.3, 8.9)
+        art(surf, "scenes/snow_never", CX + 190 - 380 * (1 - u), CY, h=460, anchor="center")
+        veil(surf, (18, 17, 24), 1 - (t - 7.0) / 0.2)
+    else:
+        surf.fill((232, 236, 246))
+        prop(surf, "snowball", CX, 600, 44)
+        pygame.draw.ellipse(surf, (214, 220, 234), (CX - 40, 616, 80, 14))
+        prop(surf, "snowball", CX, 600, 44)
+        words(surf, "the snowball fight was over.", 380, 24, (92, 98, 116), seg(t, 9.6, 10.1))
+        veil(surf, (18, 17, 24), 1 - (t - 9.2) / 0.3)
+    for x, y, k, a in s.bits[:60]:
+        pygame.draw.circle(surf, (255, 255, 255), (int((x + 26 * math.sin(t + a)) % W), int((y + 90 * k * t) % H)), int(1 + 3 * k))
+    words(surf, "art: @FlamGraphicsART", H - 50, 13, (150, 146, 170), 1)
 
 
-@scene(7.6, ("DENJI", "REZE"))
+@scene(8.8, ("DENJI", "REZE"))
 def sea(s, surf):
     """She taught him how to swim, so he knew how to sink."""
     t = s.t
-    k = seg(t, 0.8, 6.0)
-    night(surf, [int(v * (1 - 0.8 * k)) for v in (44, 116, 150)], [int(v * (1 - 0.8 * k)) for v in (8, 34, 62)])
     s.cue(0.3, SFX_SPLASH.play)
-    for i in range(5):
-        x = 60 + i * 110 + 20 * math.sin(t + i)
-        q = pygame.Surface((W, H), pygame.SRCALPHA)
-        pygame.draw.polygon(q, (170, 220, 236, int(26 * (1 - k))), [(x, -10), (x + 46, -10), (x + 10, H * 0.8), (x - 90, H * 0.8)])
-        surf.blit(q, (0, 0))
-    y = 150 + 430 * k
-    a = math.sin(t * 0.9) * 10
-    pic(surf, "CSM", CX - 46, y, 66, a, True)
-    pic(surf, "REZE" if t > 3.4 else "BOMB", CX + 48, y + 8, 60, -a)
-    for i in range(3):                                       # wrapped around both of them
-        chain(surf, CX - 116, y - 34 + i * 32, CX + 118, y - 16 + i * 30, 17)
-    chain(surf, CX + 118, y + 44, CX + 210, y + 460, 17)
+    if t < 2.8:
+        k = seg(t, 0.3, 3.4)
+        night(surf, [int(v * (1 - 0.7 * k)) for v in (44, 116, 150)], [int(v * (1 - 0.7 * k)) for v in (8, 34, 62)])
+        y = 120 + 560 * k
+        a = math.sin(t * 1.4) * 10
+        pic(surf, "CSM", CX - 46, y, 66, a, True)
+        pic(surf, "BOMB", CX + 48, y + 8, 60, -a)
+        for i in range(3):                                   # wrapped around both of them
+            chain(surf, CX - 116, y - 34 + i * 32, CX + 118, y - 16 + i * 30, 17)
+        chain(surf, CX + 118, y + 44, CX + 210, y + 460, 17)
+        veil(surf, (2, 8, 16), seg(t, 2.4, 2.8))
+    else:                                                    # along the chain, from him to her
+        night(surf, (3, 26, 40), (1, 8, 16))
+        u = seg(t, 2.9, 6.6)
+        art(surf, "scenes/sea", 768 - 996 * u, CY + 10 * u, h=640, anchor="center")
+        for i in range(8):                                   # soft top and bottom edge
+            v = pygame.Surface((W, 10))
+            v.fill((2, 16, 27))
+            v.set_alpha(230 - i * 28)
+            surf.blit(v, (0, 158 + i * 10))
+            surf.blit(v, (0, 802 - i * 10))
+        veil(surf, (2, 8, 16), max(1 - (t - 2.8) / 0.4, 0.72 * seg(t, 6.4, 7.2)))
+        words(surf, "she taught him how to swim.", CY, 27, (214, 232, 238), seg(t, 6.8, 7.4))
     for x, b, r, p in s.bits[:34]:
         yy = (b - 120 * r * t) % H
-        pygame.draw.circle(surf, (150, 206, 224), (int(CX + (x - CX) * 0.5 + 8 * math.sin(t * 3 + p)), int(yy)), int(2 + 5 * r), 1)
-    veil(surf, (2, 6, 14), 0.55 * seg(t, 4.4, 6.0))
-    words(surf, "she taught him how to swim.", 250, 25, (206, 226, 234), seg(t, 4.6, 5.4))
+        pygame.draw.circle(surf, (110, 200, 236), (int(CX + (x - CX) * 0.9 + 8 * math.sin(t * 3 + p)), int(yy)), int(2 + 5 * r), 1)
 
 
 @scene(8.4, ("MAKIMA", "REZE"))
@@ -407,66 +421,129 @@ def light(s, surf):
     bubble(surf, "just light\nmyself on fire!", 170, 330, 24, (262, 560), min(1, max(0, t - 4.6) / 0.12))
 
 
-@scene(7.8, *[("DARKNESS", k) for k in ("DENJI", "POWER", "AKI", "QUANXI")])
+@scene(9.2, *[("DARKNESS", k) for k in ("DENJI", "POWER", "AKI", "QUANXI")])
 def ribbit(s, surf):
     """Hell, first day."""
     t = s.t
-    n = int(t / 0.28)
-    for i in range(6):                                       # far to near, everybody in half
-        if i < n:
-            z = i / 5
-            d, r, y = 60 + 150 * z, 20 + 46 * z, 430 + 230 * z
-            for q in (-1, 1):
-                pic(surf, "ASTRONAUT", CX + q * d, y, r, 0, q < 0)
-                pic(surf, "LEGS", CX + q * (d + r * 0.5), y + r * 1.7, r, 0, q < 0)
-    for i in range(6):
-        s.cue(0.28 * (i + 1), SFX_CLICK.play)
-    k = seg(t, 1.7, 3.9)
-    if k:
-        art(surf, "darkness_full", CX, 520 + 260 * k, h=150 + 440 * k, alpha=255 * min(1, k * 4))
-    cut = t > 4.2
-    pic(surf, s.lose, CX, 846, 62, 0, False, 255 if t > 2.4 else 255 * seg(t, 2.0, 2.4))
-    if not cut:
+    if t < 4.3:
+        n = int(t / 0.28)
+        for i in range(6):                                   # far to near, everybody in half
+            s.cue(0.28 * (i + 1), SFX_CLICK.play)
+            if i < n:
+                z = i / 5
+                d, r, y = 60 + 150 * z, 20 + 46 * z, 430 + 230 * z
+                for q in (-1, 1):
+                    pic(surf, "ASTRONAUT", CX + q * d, y, r, 0, q < 0)
+                    pic(surf, "LEGS", CX + q * (d + r * 0.5), y + r * 1.7, r, 0, q < 0)
+        k = seg(t, 1.7, 3.9)
+        if k:
+            art(surf, "darkness_full", CX, 520 + 260 * k, h=150 + 440 * k, alpha=255 * min(1, k * 4))
+        pic(surf, s.lose, CX, 846, 62, 0, False, 255 * seg(t, 2.0, 2.4))
         bubble(surf, "ribbit.", 420, 230, 30, (310, 300), min(1, max(0, t - 3.2) / 0.1))
         return
-    s.cue(4.2, SFX_SLASH.play)
-    s.cue(4.21, lambda: setattr(s, "shake", 18))
-    s.cue(4.22, lambda: s.boom("blood", CX, 846, 380))
-    u = t - 4.2
-    for i in range(4):
-        w = int(9 * max(0, 1 - u / 0.4))
-        if w:
-            pygame.draw.line(surf, (255, 255, 255), (-10, 700 + i * 60), (W + 10, 820 - i * 34), w)
-    for i, (x, y, z, a) in enumerate(s.bits[:9]):            # it is raining arms
-        yy = -80 - 150 * i + 760 * max(0, u - 0.2)
-        pic(surf, f"ARM{i % 3 + 1}", 60 + x * 0.78, min(yy, 800 + 90 * z), 22 + 10 * z, a * 57 + (u * 300 if yy < 800 + 90 * z else 0))
-    for c in s.fx:
-        c.draw(surf)
-    veil(surf, (0, 0, 0), 0.7 * seg(u, 2.0, 3.0))
-    words(surf, "their arms were already gone.", 420, 25, (226, 220, 232), seg(u, 2.0, 2.6))
+    s.cue(4.3, SFX_SLASH.play)
+    s.cue(4.31, lambda: setattr(s, "shake", 18))
+    u = t - 4.3
+    if u < 0.45:                                             # nobody sees it
+        for i in range(4):
+            pygame.draw.line(surf, (255, 255, 255), (-10, 380 + i * 60), (W + 10, 560 - i * 34), int(9 * (1 - u / 0.45)) + 1)
+        return
+    s.cue(4.75, SFX_HEAVY.play)
+    p = seg(u, 0.7, 3.6)                                     # everybody's arms, then the one who took them
+    art(surf, "scenes/arms", 470 - 390 * p, CY, h=680, anchor="center")
+    veil(surf, (255, 255, 255), 1 - (u - 0.45) / 0.25)
 
 
-@scene(7.6, ("FALLING", "YORU"))
+@scene(10.4, ("FALLING", "YORU"))
 def sky(s, surf):
     """Up is down, and down is dinner."""
     t = s.t
-    art(surf, "stages/hell_bg", CX, 0, h=H, anchor="midtop")
-    veil(surf, (30, 6, 10), 0.45)
-    k = seg(t, 0.4, 1.2) * (1 - seg(t, 5.2, 5.7))
-    s.cue(0.4, SFX_CHARGE.play)
-    glow(surf, CX, 180, 260 * k + 1, (255, 120, 80), 0.8 * k)
-    if k > 0.05:
-        prop(surf, "door", CX, 180, 270 * k, 0.12 * math.sin(t))
-    u = max(0.0, t - 1.5) / 3.6
-    y = 800 - 620 * min(1, u) ** 1.7
-    if u < 1:
-        r = 66 * (1 - 0.72 * min(1, u) ** 2)
-        for i in range(5):
-            pygame.draw.line(surf, (214, 190, 186), (CX - 40 + i * 20, y + r + 10), (CX - 40 + i * 20, y + r + 60 + 40 * (i % 2)), 2) if u > 0 else None
-        pic(surf, "ASA", CX, y, r, u * 300)
-        bubble(surf, "I don't want\nto fall...", 404, y - 40 if y > 330 else 290, 19, (CX + 40, y), min(1, max(0, t - 1.7) / 0.12) * (t < 4))
-    art(surf, "falling_full", 92, 800 + 6 * math.sin(t * 2), h=430, rot=0)
-    s.cue(5.6, SFX_HEAVY.play)
-    s.cue(5.61, lambda: setattr(s, "shake", 12))
-    veil(surf, (0, 0, 0), 0.6 * seg(t, 5.6, 6.0))
-    words(surf, "bon appetit.", 470, 32, (240, 222, 214), seg(t, 5.9, 6.3))
+    if t < 2.4 or t >= 8.3:                                  # hell: the door opens over her, and shuts behind her
+        art(surf, "stages/hell_bg", CX, 0, h=H, anchor="midtop")
+        veil(surf, (30, 6, 10), 0.45)
+        k = seg(t, 0.3, 0.9) if t < 5 else 1 - seg(t, 8.7, 9.0)
+        s.cue(0.3, SFX_CHARGE.play)
+        glow(surf, CX, 180, 260 * k + 1, (255, 120, 80), 0.8 * k)
+        if k > 0.05:
+            prop(surf, "door", CX, 180, 270 * k, 0.12 * math.sin(t))
+        if t < 5:
+            u = max(0.0, t - 1.0) / 1.4
+            pic(surf, "ASA", CX, 800 - 560 * u ** 2, 66 - 30 * u, u * 200)
+        art(surf, "falling_full", 92, 800 + 6 * math.sin(t * 2), h=430)
+        if t >= 8.3:
+            s.cue(9.0, SFX_HEAVY.play)
+            s.cue(9.01, lambda: setattr(s, "shake", 12))
+            words(surf, "bon appetit.", 470, 32, (240, 222, 214), seg(t, 9.1, 9.5))
+        veil(surf, (0, 0, 0), max(seg(t, 2.1, 2.4) if t < 5 else 0, 1 - (t - 8.3) / 0.3 if t > 5 else 0))
+        return
+    s.cue(2.4, SFX_WHOOSH.play)
+    if t < 4.2:                                              # which way was up again?
+        u = t - 2.4
+        art(surf, "scenes/asa_fall", CX, CY + 150 - 170 * u, h=1000, rot=3 * u, anchor="center")
+        veil(surf, (0, 0, 0), max(1 - u / 0.2, (u - 1.6) / 0.2))
+    else:
+        card(s, surf, "asa_face", 4.2, 5.4, 540, 30) or card(s, surf, "asa_hand", 5.4, 7.0, 540, 14)
+        if t >= 7.0:
+            u = t - 7.0
+            art(surf, "scenes/asa_down", CX, CY - 120 - 560 * u * u, h=int(900 - 260 * u), anchor="center")
+            veil(surf, (0, 0, 0), max(1 - u / 0.2, (u - 1.1) / 0.2))
+
+
+@scene(8.0, ("REZE", "DENJI"))
+def festival(s, surf):
+    """It was a trap the whole time."""
+    t = s.t
+    if t < 2.3:                                              # the fireworks went off right on time
+        night(surf, (12, 10, 30), (46, 18, 34))
+        for i, (a, x, y, col) in enumerate(((0.3, 150, 260, (255, 120, 90)), (0.8, 400, 200, (150, 170, 255)), (1.2, 260, 380, (255, 210, 120)), (1.6, 430, 420, (255, 130, 170)))):
+            s.cue(a, SFX_BOOM.play)
+            u = (t - a) / 1.1
+            if 0 < u < 1:
+                r = 150 * (1 - (1 - u) ** 3)
+                glow(surf, x, y, r * 1.2 + 8, col, 0.7 * (1 - u))
+                for j in range(22):
+                    q = j * math.tau / 22
+                    pygame.draw.circle(surf, col, (int(x + math.cos(q) * r), int(y + math.sin(q) * r + 40 * u * u)), max(1, int(5 * (1 - u))))
+        pic(surf, "DENJI", 200, 760, 62, 0, True)
+        pic(surf, "REZE", 340, 760, 60)
+        bubble(surf, "run away\nwith me.", 420, 610, 21, (362, 700), min(1, max(0, t - 0.8) / 0.12))
+        veil(surf, (60, 0, 10), 0.6 * seg(t, 1.8, 2.3))
+        return
+    s.cue(2.3, SFX_SLASH.play)
+    s.cue(2.31, lambda: setattr(s, "shake", 24))
+    s.cue(2.32, lambda: s.boom("blood", CX, CY + 40, 560))
+    if t < 6.0:
+        card(s, surf, "reze_bite", 2.3, 3.9, 860, 30) or art(surf, "scenes/reze_festival", CX + 24, CY, h=int(640 + 26 * (t - 3.9)), anchor="center")
+        for c in s.fx:
+            c.draw(surf)
+        veil(surf, (255, 230, 226), 1 - (t - 2.3) / 0.16)
+    else:
+        words(surf, "he never got to say yes.", CY, 27, (236, 206, 206), seg(t, 6.2, 6.8))
+
+
+@scene(8.6, ("DARKNESS", "MAKIMA"))
+def snap(s, surf):
+    """Even she needs both arms."""
+    t = s.t
+    for a, b in ((0.3, 5), (0.7, 6), (1.0, 7), (1.9, 16), (2.5, 12)):
+        s.cue(a, SFX_HIT.play)
+        s.cue(a + 0.001, lambda b=b: setattr(s, "shake", b))
+    if t < 1.9:
+        card(s, surf, "krak", 0, 1.9, 760, 50, CX - 10)
+    elif t < 4.1:                                            # wide panel: from the arm to her face
+        art(surf, "scenes/snap", 430 - 330 * seg(t, 2.4, 3.7), CY, h=560, anchor="center")
+    elif t < 6.3:
+        s.cue(4.1, SFX_CHARGE.play)
+        art(surf, "scenes/sword", 480 - 400 * seg(t, 4.4, 6.0), CY, h=600, anchor="center")
+        veil(surf, (0, 0, 0), 1 - (t - 4.1) / 0.2)
+    else:
+        s.cue(6.3, SFX_SLASH.play)
+        s.cue(6.31, lambda: s.boom("blood", CX, CY, 460))
+        u = t - 6.3
+        for i in range(3):
+            w = int(12 * max(0, 1 - u / 0.4))
+            if w:
+                pygame.draw.line(surf, (255, 255, 255), (-10, 360 + i * 90), (W + 10, 560 - i * 40), w)
+        for c in s.fx:
+            c.draw(surf)
+        words(surf, "she didn't even blink.", CY, 27, (226, 220, 232), seg(u, 0.7, 1.2))
