@@ -1,5 +1,5 @@
 """
-MAKIMA (300 HP). She hardly moves. Other people do things for her, and other people get hurt instead of her.
+MAKIMA (285 HP). She hardly moves. Other people do things for her, and other people get hurt instead of her.
 - Passive CITIZENS: 10 people. A hit lands on one of them first, and she only feels a third of it.
 - CONTROL: chains drop in somebody she owns (Angel, Reze, Quanxi, Aki, Power, Chainsaw Man) for one attack.
 - BIRTHDAY: if she is fighting Power, she remembers her birthday. Once.
@@ -92,11 +92,53 @@ PEOPLE = {
 }
 
 
+class Fetch:
+    """A bone flies past you into the furthest wall. You go after it on all fours, whether you like it or not."""
+    def __init__(self, owner, e):
+        self.owner, self.e, self.t, self.alive, self.v, self.bark = owner, e, 0.0, True, 120.0, 0.25
+        self.x0, self.y0, self.x, self.y = owner.x, owner.y, owner.x, owner.y
+        spots = [(AR.left + 16, e.y), (AR.right - 16, e.y), (e.x, AR.top + 16), (e.x, AR.bottom - 16)]
+        self.bx, self.by = max(spots, key=lambda p: math.hypot(p[0] - e.x, p[1] - e.y))
+        self.vx = self.vy = 0.0
+
+    def update(self, dt, enemies, world):
+        e, o = self.e, self.owner
+        self.t += dt
+        u = min(1.0, self.t / 0.42)
+        self.x, self.y = self.x0 + (self.bx - self.x0) * u, self.y0 + (self.by - self.y0) * u - math.sin(u * math.pi) * 70
+        if not o.alive or not e.alive or e.in_air or e.grabbed_by or "update" in e.__dict__ or self.t > 3.2:
+            self.alive = False
+            return
+        e.apply_stun(0.15, world)
+        e.sealed = max(e.sealed, 0.15)                    # nothing else in your head right now
+        if self.t < 0.3:
+            return
+        self.v += 1150 * dt
+        a = math.atan2(self.by - e.y, self.bx - e.x)
+        e.x += math.cos(a) * self.v * dt
+        e.y += math.sin(a) * self.v * dt
+        self.bark -= dt
+        if self.bark <= 0:
+            self.bark = 0.32
+            say(world, e.x, e.y - 48, random.choice(("WOOF!", "WOOF WOOF!", "ARF!")), (255, 214, 120), 20, 0.6)
+            world["particles"].append(Particle(e.x, e.y + 14, (206, 196, 184), 90))
+        e.clamp_to_walls()
+        if math.hypot(self.bx - e.x, self.by - e.y) < e.radius + 12:
+            self.alive = False
+            boom(world, self.bx, self.by, 84, DUST, 10)
+            if o.hit(e, 12, stun=1.2):
+                e.sealed = max(e.sealed, 1.2)
+                say(world, e.x, e.y - 50, "good dog.", (255, 226, 206), 18, 1.2)
+
+    def draw(self, surf):
+        prop(surf, "bone", self.x, self.y, 42, self.t * 16 if self.t < 0.42 else 0.4)
+
+
 class Makima(Kit):
-    MOVES = {"MAKIMA": ["bang", "crush", "chains", "control", "control", "stare", "bang"]}
+    MOVES = {"MAKIMA": ["bang", "crush", "chains", "control", "control", "fetch", "bang"]}
 
     def __init__(self, x, y):
-        super().__init__("MAKIMA", x, y, 300, MAK, 24, 150.0, 1.85)
+        super().__init__("MAKIMA", x, y, 285, MAK, 24, 150.0, 1.85)
         self.people, self.party, self.leash, self.beam = 10, False, [], None
 
     def receive_damage(self, amount, attacker, world):
@@ -140,13 +182,15 @@ class Makima(Kit):
             self.mark(f.x + f.vx * 0.3, f.y + f.vy * 0.3, 62, 0.9, 24, col=(200, 60, 70), kb=0, stun=0.5, done=lambda got: [splat(self.world, q.x, q.y, 18) for q in got])
         yield from self.wait(1.25)
 
-    def m_stare(self, e):
-        self.say("When I ask, you say yes.", (255, 200, 190), 15)
-        yield from self.wait(0.55)
+    def m_fetch(self, e):
+        """Good dogs do as they are told."""
+        self.say("Fetch.", (255, 214, 190), 24)
+        self.face("MAKIMA_BANG", 0.9)
+        yield from self.wait(0.3)
+        SFX_WHOOSH.play()
         for f in sorted(self.foes, key=lambda f: dist(self, f))[:2]:
-            if self.hit(f, 5, stun=1.0):
-                f.sealed = 1.0
-                say(self.world, f.x, f.y - 52, "WOOF.", (255, 214, 120), 24, 1.1)
+            self.world["hazards"].append(Fetch(self, f))
+        yield from self.wait(0.4)
 
     def m_chains(self, e):
         self.leash = [[f, 0.0] for f in random.sample(self.foes, min(3, len(self.foes)))]

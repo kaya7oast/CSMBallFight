@@ -2,7 +2,7 @@
 REZE (340 HP). Sweet for about five seconds, then she pulls the pin.
 Human: bombs left lying around, a kiss that hurts. BOMB: everything explodes, including the way she moves.
 - Passive SPARKS: in bomb form she drops a little charge every time she bounces off a wall.
-- HEAD THROW: exactly what it sounds like. - Dies with a bang.
+- HEAD THROW: exactly what it sounds like. - MARTYR: at 0 HP nothing can touch her any more. The fuse burns, then 40% of the arena goes up for 30 damage.
 """
 from ..kit import *
 
@@ -15,12 +15,15 @@ sprite("BOMB_BODY", "bomb_body", BOMBC, 1.5, "Bomb Girl")
 sprite("REZE_HEAD", "reze_head", VIOLET, 1.3, "Reze's head")
 
 
+FUSE, MARTYR_R = 1.7, 207                    # a circle of 207 is 40% of the arena
+
+
 class Reze(Kit):
     MOVES = {"REZE": ["toss", "kiss", "mines"], "BOMB": ["blastdash", "punch", "crackers", "head", "pillar", "blastdash"]}
 
     def __init__(self, x, y):
         super().__init__("REZE", x, y, 340, VIOLET, 24, 235.0, 1.5)
-        self.n, self.drop, self.head, self.dmg_mult = 0, 0.0, None, 1.05
+        self.n, self.drop, self.head, self.martyr, self.dmg_mult = 0, 0.0, None, None, 1.05
 
     def passive(self, dt):
         self.drop -= dt
@@ -44,12 +47,51 @@ class Reze(Kit):
         return hit
 
     def dying(self):
-        w = self.world
-        boom(w, self.x, self.y, 160, shake=16)
-        for e in self.foes:
-            if e.alive and dist(self, e) < 130 + e.radius:
-                e.receive_damage(26, self, w)
-        return False
+        """She isn't done. The biggest bomb she has is herself."""
+        if self.martyr is not None:
+            return False
+        self.martyr, self.hp = 0.0, 1.0
+        self.stop()
+        self.state, self.vx, self.vy = "MARTYR", 0.0, 0.0
+        if self.type == "REZE":
+            self.become("BOMB", BOMBC, 265.0, 1.3, 26)
+        self.say("let's go out with a bang.", (255, 214, 150), 20)
+        SFX_WARN.play()
+        return True
+
+    @property
+    def hp_label(self):
+        return None if self.martyr is None else f"BOOM IN {max(0, FUSE - self.martyr):.1f}"
+
+    def receive_damage(self, amount, attacker, world):
+        return False if self.martyr is not None else super().receive_damage(amount, attacker, world)
+
+    def apply_knockback(self, *a, **k):
+        if self.martyr is None:
+            super().apply_knockback(*a, **k)
+
+    def update(self, dt, enemies, world):
+        if self.martyr is None or not self.alive:
+            super().update(dt, enemies, world)
+            return
+        self.world, self.age, self.stun_timer, self.state = world, self.age + dt, 0.0, "MARTYR"
+        was = self.martyr
+        self.martyr += dt
+        if self.martyr < FUSE:
+            self.grow = 1 + 0.35 * self.martyr / FUSE + 0.06 * math.sin(self.martyr * (14 + 22 * self.martyr))
+            return
+        if was < FUSE:
+            self.grow = 1.0
+            boom(world, self.x, self.y, 330, shake=20)
+            for k in range(7):
+                a = k * math.tau / 7
+                boom(world, self.x + math.cos(a) * MARTYR_R * 0.62, self.y + math.sin(a) * MARTYR_R * 0.62, 105, shake=20, sound=False)
+            world["cam"].hitstop(0.1)
+            for e in enemies:
+                if e.alive and dist(self, e) < MARTYR_R + e.radius * 0.5:
+                    self.hit(e, 30 / self.dmg_mult, (e.x - self.x) * 5, (e.y - self.y) * 5)
+        elif self.martyr > FUSE + 0.35:                  # only now
+            self.hp = 0.0
 
     def m_pin(self, e):
         self.say("*click*", (255, 220, 140), 20)
@@ -138,6 +180,15 @@ class Reze(Kit):
         self.head = self.summon("REZE_HEAD", self.x, self.y - 30, script, r=21)
         self.cd_timer = self.cd_max * 0.45              # already busy with the next thing
         yield from self.wait(0.15, True)
+
+    def under(self, surf):
+        if self.martyr is not None and self.martyr < FUSE:
+            c, u = (int(self.x), int(self.y)), self.martyr / FUSE
+            pygame.draw.circle(surf, (255, 96, 64), c, MARTYR_R, 4)
+            for k in range(3):                            # rings running outwards, faster and faster
+                q = (self.martyr * (0.7 + 1.5 * u) + k / 3) % 1
+                pygame.draw.circle(surf, (255, 176, 100), c, max(4, int(MARTYR_R * q)), 2)
+            pygame.draw.circle(surf, (255, 226, 160), c, max(4, int(MARTYR_R * u)), 5)
 
 
 fighter("REZE", [("Reze", VIOLET)], VIOLET, Reze, (VIOLET, (255, 160, 90)))

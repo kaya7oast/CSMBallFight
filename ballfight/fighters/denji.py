@@ -27,7 +27,7 @@ class Denji(Kit):
     }
 
     def __init__(self, x, y):
-        super().__init__("DENJI", x, y, 295, ORANGE, 24, 225.0, 1.9)
+        super().__init__("DENJI", x, y, 295, ORANGE, 24, 225.0, 1.75)
         self.blood, self.went, self.hook = 55.0, False, None      # hook = where the chain is attached
         self.pet, self.nip = [x, y], 2.5
 
@@ -35,7 +35,7 @@ class Denji(Kit):
         if self.type == "CSM":
             self.blood -= 6.5 * dt
             if self.blood <= 0 and self.g is None:
-                self.become("DENJI", ORANGE, 225.0, 1.9, 24)
+                self.become("DENJI", ORANGE, 225.0, 1.75, 24)
                 self.say("outta blood...", (240, 150, 150), 16)
         elif self.type == "DENJI":
             self.blood = min(100.0, self.blood + 9 * dt)
@@ -85,7 +85,7 @@ class Denji(Kit):
         self.say("PULL!", (255, 200, 90), 22)
         SFX_CHARGE.play()
         yield from self.wait(0.45)
-        self.become("CSM", SAW, 250.0, 1.65, 26)
+        self.become("CSM", SAW, 250.0, 1.5, 26)
         self.blood = max(self.blood, 80.0)
         self.blast(self.x, self.y, 92, 12, 700)
         splat(self.world, self.x, self.y, 16)
@@ -94,7 +94,7 @@ class Denji(Kit):
     def m_brawl(self, e):
         for i in range(3):
             yield from self.windup(0.1, e)
-            yield from self.dash(aim(self, e), 620, 0.2, 6 + i * 2, 260 if i == 2 else 60, home=5, e=e, stop=True)
+            yield from self.dash(aim(self, e), 620, 0.2, 6 + i * 2, 260 if i == 2 else 60, home=5, e=e, reach=14, stop=True)
 
     def m_pochita(self, e):
         self.say("sic 'em, Pochita!", (255, 190, 110), 15)
@@ -126,7 +126,7 @@ class Denji(Kit):
         yield from self.windup(0.22, e)
         for _ in range(3):
             e = self.near()
-            yield from self.dash(aim(self, e), 760, 0.3, 8, 120, home=6, e=e)
+            yield from self.dash(aim(self, e), 760, 0.3, 8, 120, home=6, e=e, reach=18)
 
     def m_windmill(self, e):
         SFX_REV.play()
@@ -139,7 +139,7 @@ class Denji(Kit):
             if tick <= 0:
                 tick = 0.17
                 for f in self.foes:
-                    if dist(self, f) < self.radius + f.radius + 26:
+                    if dist(self, f) < self.radius + f.radius + 36:
                         self.hit(f, 4.5)
             yield
 
@@ -147,7 +147,7 @@ class Denji(Kit):
         yield from self.windup(0.15, e)
         SFX_REV.play()
         yield from self.leap(e.x + e.vx * 0.3, e.y + e.vy * 0.3, 0.55, 190)
-        self.blast(self.x, self.y, 88, 20, 520, stun=0.35)
+        self.blast(self.x, self.y, 98, 20, 520, stun=0.35)
 
     def m_swing(self, e):
         """Shoots a chain into the wall and swings through everybody on it."""
@@ -174,7 +174,7 @@ class Denji(Kit):
             self.x, self.y = ax + math.cos(a) * r, ay + math.sin(a) * r
             self.trail()
             for f in self.foes:
-                if f not in got and dist(self, f) < self.radius + f.radius + 12:
+                if f not in got and dist(self, f) < self.radius + f.radius + 20:
                     got.add(f)
                     self.hit(f, 16, math.cos(a + turn * 1.57) * 800, math.sin(a + turn * 1.57) * 800)
             if self.clamp_to_walls() and gone > 0.9:

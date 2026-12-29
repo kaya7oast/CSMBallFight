@@ -21,7 +21,7 @@ from .supers import FULLBODY, Act, super_move
 
 FULLBODY.update({"DENJI": "DENJI_FULL", "AKI": "AKI_FULL", "REZE": "REZE_FULL", "BOMB": "BOMB_FULL", "QUANXI": "QUANXI_FULL",
                  "FALLING": "FALLING_FULL", "YORU": "YORU_MOTHER", "ASA": "ASA_FULL", "CSM": "CSM_FULL", "BLACK_CSM": "BLACK_FULL",
-                 "POWER": "POWER_FULL", "GUNFIEND": "GUNFIEND_FULL", "MAKIMA": "MAKIMA_FULL", "HIMENO": "HIMENO_FULL", "SANTA": "SANTA_FULL",
+                 "POWER": "POWER_FULL", "GUNFIEND": "GUNFIEND_FULL", "MAKIMA": "MAKIMA_FULL", "HIMENO": "HIMENO_FULL",
                  "DOLL": "DOLL_FULL", "HELLDOLL": "HELLDOLL_FULL", "DARKNESS": "DARKNESS_SIDE", "GHOST": "GHOST"})
 
 
@@ -260,7 +260,7 @@ class Reze(Act):
             yield
         self.lift, self.spot = 0.0, None
         boom(w, o.x, o.y, 320, shake=20)
-        area(o, self.live, w, o.x, o.y, 172, 36, 1200, 0.8)
+        area(o, self.live, w, o.x, o.y, 172, 50, 1200, 0.8)
         for k in range(8):
             a = k * math.tau / 8
             w["floor"].append(Mark(o, o.x + math.cos(a) * 160, o.y + math.sin(a) * 160, 44, 0.22 + 0.03 * k, 6, col=(255, 170, 80), kb=200))
@@ -407,90 +407,122 @@ class Makima(Act):
 class Quanxi(Act):
     """Cosmo explains the whole universe to everybody. It doesn't fit."""
     dim = 0.72
-    heads = ()
+    heads, know = (), 0.0
     KNOW = ("pi = 3.14159...", "all of history", "E = mc2", "every language", "why cats purr", "the end of time", "the taste of blue", "tax law", "8 billion names",
             "how magnets work", "DNA", "quantum foam", "your 3rd birthday", "every recipe", "the ocean floor", "what fish think", "black holes", "chess, solved")
 
     def script(self, o, w):
-        self.cos, self.books, self.info, self.fly = [AR.centerx, AR.top + 130, 0.0], 0.0, 0.0, []
-        t = 0.0
-        while t < 0.8:
-            t += self.dt
-            self.cos[2] = min(1.0, t / 0.4)
-            self.books = t / 0.8
-            self.move(AR.centerx + 120, AR.top + 170, 6)
-            yield
+        self.mind, self.flash, self.hush, self.rain, self.seed = 0.0, 0.0, False, [], 0.0
         self.catch(self.live)
         self.heads = list(self.caught) or [self.foe()]
-        t, n, i = 0.0, 0.0, 0
-        while t < 2.8:                                  # it goes in, and in, and in
+        e0 = self.heads[0]
+        a = math.atan2(AR.centery - e0.y, AR.centerx - e0.x)
+        self.cos = [e0.x + math.cos(a) * 230, e0.y + math.sin(a) * 230]
+        t = 0.0
+        while t < 1.0:                                  # Cosmo wanders over. She only wants to show you something
+            t += self.dt
+            u = min(1.0, t / 0.85)
+            d = 230 - 178 * u * u * (3 - 2 * u)
+            self.cos = [e0.x + math.cos(a) * d, e0.y + math.sin(a) * d]
+            self.move(e0.x - math.cos(a) * 190, e0.y - math.sin(a) * 190, 5)
+            yield
+        SFX_CHARGE.play()
+        self.flash = 1.0                                # one finger on the forehead
+        yield from self.wait(0.1)
+        self.mind = 1.0
+        t, n = 0.0, 0.0
+        while t < 2.9:                                  # and then you know everything
             t += self.dt
             n -= self.dt
-            self.info = min(1.0, (t / 2.6) ** 0.8)
-            for k, e in enumerate(self.heads):
-                a = self.info * 5
-                e.x += (AR.centerx + (k - (len(self.heads) - 1) / 2) * 100 - e.x) * min(1, 4 * self.dt) + random.uniform(-a, a) * 0.5
-                e.y += (AR.centery + 70 - e.y) * min(1, 4 * self.dt) + random.uniform(-a, a) * 0.5
-                e.clamp_to_walls()
-            if n <= 0 and t < 2.45:
-                n, i = max(0.055, 0.2 - t * 0.07), i + 1
-                a = random.uniform(0, math.tau)
-                self.fly.append([self.KNOW[i % len(self.KNOW)], AR.centerx + math.cos(a) * 240, AR.centery + math.sin(a) * 310, random.choice(self.heads), 0.0])
+            self.flash = max(0.0, self.flash - self.dt * 2.2)
+            self.know = t / 2.9
+            self.seed += self.dt * (0.5 + 2.6 * self.know ** 2)
+            if n <= 0:
+                n = 0.17 - 0.12 * self.know
+                word = "HALLOWEEN" if random.random() < (self.know - 0.35) * 1.7 else random.choice(self.KNOW)
+                self.rain.append([word, random.uniform(0, math.tau), 0.0, random.uniform(0.75, 1.1)])
                 SFX_CLICK.play()
-            for f in self.fly:
-                f[4] += self.dt / 0.7
-            self.fly = [f for f in self.fly if f[4] < 1]
+            for r in self.rain:
+                r[2] += self.dt * (0.75 + 0.9 * self.know)
+            self.rain = [r for r in self.rain if r[2] < 1]
             yield
-        self.fly = []
-        yield from self.wait(0.4)                       # ...
+        self.hush, self.rain = True, []                 # until there is only one thing left
+        yield from self.wait(0.7)
+        self.mind, self.hush, self.flash = 0.0, False, 1.0
+        SFX_EVENT.play()
         from .juice import BigText
         w["effects_top"].append(BigText("HALLOWEEN!", (255, 150, 60), None, 54, 1.4, "that is all that is left in there"))
-        SFX_EVENT.play()
         w["cam"].hitstop(0.18)
         w["shake"] = 20
         dmg = 70 if len(self.heads) == 1 else 50
-        for e in self.heads:
+        for e in self.heads:                            # Quanxi walks through while nobody is home
             if not e.alive:
                 continue
-            for j in range(5):
-                cut(w, e.x, e.y, j * 0.63, 250)
-            boom(w, e.x, e.y, 150, DUST, 16)
+            q = aim(o, e)
+            o.ghost.append((o.x, o.y, o.type, 0.22))
+            o.x, o.y = inside(e.x + math.cos(q) * 110, e.y + math.sin(q) * 110, o.radius)
+            cut(w, e.x, e.y, q, 420)
+            for j in range(3):
+                cut(w, e.x, e.y, q + 0.5 + j * 0.7, 230)
             splat(w, e.x, e.y, 26)
+            SFX_SLASH.play()
             e.receive_damage(dmg * (1.4 if e.type == "HELLDOLL" else 1.0), o, w)      # that is how Santa lost, after all
             e.locked = 5.0
             w["hazards"].append(Halloween(o, e))
-        self.info = 0.0
-        yield from self.wait(0.55)
+        t = 0.0
+        while t < 0.55:
+            t += self.dt
+            self.flash = max(0.0, self.flash - self.dt * 4)
+            yield
 
     def paint(self, surf):
         c = getattr(self, "cos", None)
-        if not c:
-            return
-        for i in range(20):                             # her library
-            a = i * 2.4 + self.t * (0.5 + self.info * 1.6)
-            r = (110 + i * 11) * (1 - 0.25 * self.info)
-            x, y = AR.centerx + math.cos(a) * r, AR.centery + 20 + math.sin(a) * r * 1.25
-            prop(surf, f"book{i % 3 + 1}", x, y, 34 * min(1.0, self.books * 2) + 4, 0.5 * math.sin(self.t * 1.3 + i))
-        glow(surf, c[0], c[1], 90, (255, 150, 210), 0.6 * c[2])
-        pic(surf, "COSMO", c[0], c[1] + math.sin(self.t * 9) * 5, 46 * c[2] + 6, math.sin(self.t * 7) * 9)
+        if c and not self.mind:
+            glow(surf, c[0], c[1], 80, (255, 150, 210), 0.6)
+            pic(surf, "COSMO", c[0], c[1] + math.sin(self.t * 9) * 4, 36, math.sin(self.t * 5) * 8)
 
     def paint_top(self, surf):
-        for text, x, y, e, u in getattr(self, "fly", ()):       # facts flying into heads, getting smaller
-            k = u * u
-            f = get_font(max(7, int(19 - 11 * k)))
-            t = f.render(text, True, (255, 240, 214))
-            t.set_alpha(int(255 * min(1, u / 0.15)))
-            surf.blit(t, t.get_rect(center=(int(x + (e.x - x) * k), int(y + (e.y - e.radius * 0.5 - y) * k))))
-        if getattr(self, "info", 0) > 0:
-            for e in self.heads:
-                if e.alive:
-                    r = pygame.Rect(0, 0, 84, 15)
-                    r.center = (int(e.x), int(e.y - e.radius * 1.9 - 8))
-                    pygame.draw.rect(surf, INK, r.inflate(6, 6), border_radius=6)
-                    col = (120, 200, 160) if self.info < 0.5 else (250, 186, 80) if self.info < 0.9 else (240, 74, 60)
-                    pygame.draw.rect(surf, col, (r.x, r.y, int(r.width * self.info), r.height), border_radius=4)
-                    t = get_font(12).render(f"HEAD {int(self.info * 100)}% FULL", True, WHITE)
-                    surf.blit(t, t.get_rect(center=r.center))
+        cx, cy = FULL.centerx, FULL.centery
+        if getattr(self, "mind", 0):
+            clip = surf.get_clip()
+            surf.set_clip(FULL.clip(clip))
+            surf.fill((10, 7, 16))
+            if self.hush:                               # silence
+                t = get_font(24).render("halloween", True, (255, 160, 80))
+                surf.blit(t, t.get_rect(center=(cx, cy)))
+            else:
+                for i in range(6):                      # a library with no end: frames of shelves flying past
+                    z = (i / 6 + self.seed * 0.5) % 1
+                    k = z ** 2.2
+                    r = pygame.Rect(0, 0, int(60 + 760 * k), int(80 + 1010 * k))
+                    r.center = (cx, cy)
+                    v = int(20 + 60 * z)
+                    pygame.draw.rect(surf, (v + 14, v // 2 + 8, v // 2 + 14), r, max(1, int(9 * k)))
+                for i in range(26):                     # and all of its books
+                    z = (i * i * 0.137 + self.seed * 0.5) % 1
+                    k = z ** 2.2
+                    a = i * 2.4 + self.seed * 0.35
+                    prop(surf, f"book{i % 3 + 1}", cx + math.cos(a) * (34 + 380 * k), cy + math.sin(a) * (46 + 500 * k), int(12 + 100 * k) // 8 * 8 + 8, a + z * 2)
+                n = len(self.heads)
+                for k, e in enumerate(self.heads):      # you, very small, in the middle of it
+                    j = 1 + 6 * self.know
+                    x = cx + (k - (n - 1) / 2) * 96 + random.uniform(-j, j)
+                    glow(surf, x, cy, 84, (255, 190, 130), 0.35 + 0.5 * self.know)
+                    pic(surf, getattr(e, "type", "DENJI"), x, cy + random.uniform(-j, j), 34 - 3 * min(3, n), math.sin(self.t * (4 + 20 * self.know)) * 14 * self.know)
+                for word, a, u, s in self.rain:         # everything there is to know, coming in
+                    k = (1 - u) ** 1.5
+                    hal = word == "HALLOWEEN"
+                    t = get_font(max(8, int((14 + 20 * k) * s) // 3 * 3)).render(word, True, (255, 150, 60) if hal else (236, 226, 206))
+                    t.set_alpha(int(255 * min(1, u / 0.12)))
+                    surf.blit(t, t.get_rect(center=(int(cx + math.cos(a) * 250 * k), int(cy + math.sin(a) * 330 * k))))
+                pic(surf, "COSMO", cx, FULL.bottom - 74 + math.sin(self.t * 3) * 6, 40, math.sin(self.t * 2) * 6)
+            surf.set_clip(clip)
+        f = getattr(self, "flash", 0)
+        if f > 0:
+            v = pygame.Surface(FULL.size)
+            v.fill((255, 246, 236))
+            v.set_alpha(int(255 * min(1, f)))
+            surf.blit(v, FULL)
 
 
 class Halloween:
@@ -758,7 +790,7 @@ class Dusk:
 
 @super_move("SANTA", "EVERYONE IS SANTA CLAUS", "every one of them.")
 class Santa(Act):
-    mult = 0.75
+    mult = 1.0
 
     def script(self, o, w):
         say(w, o.x, o.y - 58, "come.", (236, 222, 206), 24)
@@ -784,25 +816,7 @@ class Santa(Act):
                     self.mob.remove(m)
             yield
         self.mob = []
-        o.look, self.size = "HELLDOLL", 1.5             # then she comes herself
-        for i in range(7):
-            e = self.any()
-            w["floor"].append(Reach(o, e.x + e.vx * 0.15, e.y + e.vy * 0.15, 0.24, 6))
-            yield from self.wait(0.12)
-        e = self.foe()
-        x0, y0, u = o.x, o.y, 0.0
-        while u < 1:
-            u = min(1.0, u + self.dt / 0.4)
-            o.x, o.y = x0 + (e.x - x0) * u, y0 + (e.y - y0) * u
-            self.lift = math.sin(u * math.pi) * 150
-            yield
-        self.lift = 0.0
-        w["effects"].append(Shock(o.x, o.y, 190, (60, 46, 66), 0.5))
-        w["shake"] = 17
-        SFX_BOOM.play()
-        for f in area(o, self.live, w, o.x, o.y, 120, 26, 900):
-            splat(w, f.x, f.y, 22)
-        yield from self.wait(0.3)
+        yield from self.wait(0.25)
 
     def paint(self, surf):
         for k, x, y, f, t in getattr(self, "mob", ()):

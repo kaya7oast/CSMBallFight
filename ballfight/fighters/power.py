@@ -1,6 +1,7 @@
 """
-POWER (350 HP). Everything she makes is made of blood, so it costs her HP. She drinks it back.
-- Passive MEOWY: her cat sits with her, pounces on people, and purrs her better when she is hurt.
+POWER (320 HP). Everything she makes is made of blood, so it costs her HP. She drinks it back.
+- Passive MEOWY: every 3.6s her cat jumps on somebody's face and hangs on: 4 scratches, dazed, bars a bit slower. Purrs
+  Power better (2.5 HP/s) below 60% HP.
 - Passive LIAR: her HP bar claims whatever she likes.
 - BLOOD FIEND: once, below 35% HP. Heals, hits harder and stops paying for her weapons.
 """
@@ -21,8 +22,9 @@ class Power(Kit):
     MOVES = {"POWER": ["hammer", "spears", "scythe", "drink", "boast", "trap"], "BLOODFIEND": ["claws", "lash", "hammer", "spears", "trap"]}
 
     def __init__(self, x, y):
-        super().__init__("POWER", x, y, 350, RED, 24, 230.0, 1.8)
+        super().__init__("POWER", x, y, 320, RED, 24, 230.0, 1.8)
         self.fiend, self.cat, self.paw, self.mood = False, [x, y], 5.0, "MEOWY"
+        self.cling = None                                  # [who Meowy is hanging on to, seconds left, scratches left]
         self.weapon, self.arc, self.sip, self.aura, self.lie, self.lie_t = None, [], None, 0.0, LIES[1], 0.0
 
     @property
@@ -48,7 +50,20 @@ class Power(Kit):
             self.say("BLOOD FIEND", (255, 90, 100), 24)
         self.paw -= dt
         c = self.cat
-        if self.paw < 0.55 and self.foes:                       # crouch, then pounce
+        if self.cling:                                         # on your face, claws out
+            e = self.cling[0]
+            self.cling[1] -= dt
+            c[0], c[1] = e.x + math.sin(self.age * 31) * 3, e.y - e.radius * 0.75
+            self.mood = "MEOWY_GLARE"
+            e.cd_slow_timer = max(e.cd_slow_timer, 0.2)                        # hard to do anything with a cat there
+            if self.cling[1] < 0.36 * self.cling[2] and self.cling[2] > 0:
+                self.cling[2] -= 1
+                Kit.hit(self, e, 2.5)
+                cut(self.world, e.x, e.y - 6, 0.7 + self.cling[2], 46)
+                SFX_SLASH.play()
+            if self.cling[1] <= 0 or not e.alive or e.in_air:
+                self.cling, self.paw = None, 3.6
+        elif self.paw < 0.55 and self.foes:                       # crouch, then pounce
             e = min(self.foes, key=lambda e: math.hypot(e.x - c[0], e.y - c[1]))
             self.mood = "MEOWY_GLARE"
             if self.paw < 0.3:
@@ -56,9 +71,9 @@ class Power(Kit):
                 c[0] += math.cos(a) * 760 * dt
                 c[1] += math.sin(a) * 760 * dt
                 if math.hypot(e.x - c[0], e.y - c[1]) < e.radius + 14:
-                    self.paw = 5.5
-                    self.hit(e, 7)
-                    self.say_at(c, "MROW!", (255, 230, 190))
+                    self.cling = [e, 1.45, 4]
+                    e.apply_daze(1.45)
+                    self.say_at(c, "MROOOW!", (255, 230, 190))
             if self.paw < -1.2:
                 self.paw = 3.0
         else:
@@ -66,8 +81,8 @@ class Power(Kit):
             tx, ty = self.x + 42, self.y + 24
             c[0] += (tx - c[0]) * min(1, 3.5 * dt)
             c[1] += (ty - c[1]) * min(1, 3.5 * dt)
-            if self.hp < self.max_hp * 0.5 and math.hypot(c[0] - tx, c[1] - ty) < 26:
-                self.heal(2.0 * dt, False)                       # purrs
+            if self.hp < self.max_hp * 0.6 and math.hypot(c[0] - tx, c[1] - ty) < 30:
+                self.heal(2.5 * dt, False)                       # purrs
 
     def say_at(self, p, text, col):
         say(self.world, p[0], p[1] - 26, text, col, 15, 0.8)
@@ -199,9 +214,12 @@ class Power(Kit):
             layer = pygame.Surface((280, 280), pygame.SRCALPHA)
             pygame.draw.polygon(layer, (190, 20, 34, 130), [(x - self.x + 140, y - self.y + 140) for x, y in out + inn[::-1]])
             surf.blit(layer, (int(self.x) - 140, int(self.y) - 140))
-        pic(surf, self.mood, c[0], c[1] - abs(math.sin(self.age * 5)) * 3, 14)
+        if not self.cling:
+            pic(surf, self.mood, c[0], c[1] - abs(math.sin(self.age * 5)) * 3, 18)
 
     def over(self, surf):
+        if self.cling:
+            pic(surf, self.mood, self.cat[0], self.cat[1], 20, math.sin(self.age * 24) * 14)
         if self.sip and self.sip[0].alive:                 # a stream of blood, from them to her
             f, t = self.sip
             pts = []

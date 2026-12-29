@@ -3,7 +3,7 @@ YORU, the War Devil (250 HP), and ASA, whose body it is.
 - Passive TWO OF THEM: they swap every few attacks. Asa is clumsy, but the things she cares about make much
   better weapons, so her uniform sword is the hardest single cut in the kit.
 - Passive ARMS RACE: a projectile that gets close can be grabbed and turned into her next weapon (+50%).
-- LAST STAND: once, at 1 HP, America pays. 7 hits cost a citizen each instead, and every one makes her weapons 3%
+- LAST STAND: once, at 1 HP, America pays. 5 hits cost a citizen each instead, and every one makes her weapons 3%
   stronger.
 - BUCKY: nobody feels good about it.
 """
@@ -112,12 +112,13 @@ def bubble(surf, x, y, text):
 
 
 class Yoru(Kit):
-    MOVES = {"YORU": ["spine", "grenade", "tank", "rifle", "bucky", "spear"], "ASA": ["uniform", "aquarium", "trip", "bucky", "aquarium", "throw"]}
+    MOVES = {"YORU": ["spine", "grenade", "tank", "rifle", "bucky", "spear"], "ASA": ["uniform", "aquarium", "bucky", "throw"]}
 
     def __init__(self, x, y):
         super().__init__("YORU", x, y, 250, WAR, 24, 225.0, 1.6)
         self.turn, self.stock, self.weapon, self.grab, self.dmg_mult = 3, 0, None, 0.0, 1.1
         self.talk = None
+        self.facts, self.tick, self.trip, self.fall = [], 0.0, 3.0, 0.0      # rambling left to do; next stumble; mid-stumble
         self.lives, self.spent, self.safe = 0, False, 0.0        # the American contract
 
     @property
@@ -127,16 +128,17 @@ class Yoru(Kit):
     def dying(self):
         if self.spent:
             return False
-        self.spent, self.lives, self.safe = True, 7, 0.8
+        self.spent, self.lives, self.safe = True, 5, 0.8
         self.stop()
         self.hp = 1.0
         if self.type == "ASA":
             self.become("YORU", WAR, 225.0, 1.6)
             self.dmg_mult = 1.1
+        self.facts, self.talk, self.fall = [], None, 0.0
         self.turn = 99                                            # Asa doesn't get to see this
         self.world["effects"].append(Shock(self.x, self.y, 170, WAR, 0.5))
         from ..juice import BigText
-        self.world["effects_top"].append(BigText("GOD BLESS AMERICA", (255, 150, 90), None, 44, 1.4, "seven of them will do"))
+        self.world["effects_top"].append(BigText("GOD BLESS AMERICA", (255, 150, 90), None, 44, 1.4, "five of them will do"))
         return True
 
     def receive_damage(self, amount, attacker, world):
@@ -144,7 +146,7 @@ class Yoru(Kit):
         if self.spent and self.alive and not self.in_air and self.armor > 0 and (self.safe > 0 or self.lives):
             if self.safe <= 0:
                 self.lives -= 1
-                self.safe = 0.22                                  # one flurry can't eat all seven
+                self.safe = 0.15                                  # one flurry can't eat all five
                 self.dmg_mult += 0.03
                 self.hit_flash = 0.14
                 splat(world, self.x, self.y, 12)
@@ -156,6 +158,9 @@ class Yoru(Kit):
     def passive(self, dt):
         self.grab -= dt
         self.safe -= dt
+        if self.type == "ASA":
+            self.ramble(dt)
+            self.stumble(dt)
         if self.grab <= 0 and self.type == "YORU":
             for p in self.world["projectiles"]:
                 o = getattr(p, "owner", None)
@@ -167,15 +172,59 @@ class Yoru(Kit):
 
     def choose(self):
         self.turn -= 1
-        if self.turn < 0:
+        if self.turn < 0 and not self.facts:                      # she finishes her sentence first
             if self.type == "YORU":
                 self.become("ASA", ASAC, 220.0, 1.6)
+                self.trip = 2.0
                 self.dmg_mult, self.turn = 1.2, 2
             else:
                 self.become("YORU", WAR, 225.0, 1.75)
                 self.dmg_mult, self.turn = 1.1, 4
             self.world["effects"].append(Shock(self.x, self.y, 70, self.color, 0.35))
-        return super().choose()
+        m = super().choose()
+        return super().choose() if m == "aquarium" and self.facts else m
+
+    def ramble(self, dt):
+        """Goes on in the background: she keeps walking and attacking while she talks."""
+        if not self.facts or not self.foes:
+            return
+        self.tick -= dt
+        if self.tick > 0:
+            return
+        self.tick = 0.8
+        fact, star = self.facts.pop()
+        if fact is None:
+            self.talk = None
+            return
+        self.talk = fact
+        self.world["effects"].append(StarFlash(star))
+        e = self.near()
+        e.apply_daze(1.6)
+        Kit.hit(self, e, 5 / self.dmg_mult)
+        if len(self.facts) % 2:
+            say(self.world, e.x, e.y - 48, random.choice(BORED), (206, 214, 226), 15, 0.9)
+
+    def stumble(self, dt):
+        """Every 4.5s, over nothing at all, onto whoever is closest."""
+        if self.fall > 0:
+            self.fall -= dt
+            e = self.near() if self.foes else None
+            if e is not None and dist(self, e) > self.radius + e.radius - 4:
+                a = aim(self, e)
+                self.x += math.cos(a) * 470 * dt
+                self.y += math.sin(a) * 470 * dt
+                self.clamp_to_walls()
+            if self.fall <= 0:
+                self.slip = 0.5
+                self.world["shake"] = max(self.world["shake"], 7)
+                self.world["effects"].append(Shock(self.x, self.y, 84, ASAC, 0.35))
+                splat(self.world, self.x, self.y, 6, (220, 214, 206), 160)
+                area(self, self.foes, self.world, self.x, self.y, 74, 12, 420, daze=1.6)
+            return
+        self.trip -= dt
+        if self.trip <= 0 and self.g is None and self.foes:       # never in the middle of a swing
+            self.trip, self.fall = 4.5, 0.34
+            self.say("ah--!", (200, 214, 240), 20)
 
     def power(self):
         """A grabbed projectile goes into this weapon."""
@@ -267,32 +316,12 @@ class Yoru(Kit):
         yield from self.dash(aim(self, e), 840, 0.4, 31 * k, 520, home=4.5, e=e, reach=30)
         cut(self.world, self.x, self.y, self.angle, 220, (170, 200, 255))
 
-    def m_trip(self, e):
-        """Trips over nothing and takes everybody down with her."""
-        yield from self.dash(aim(self, e), 620, 0.55, 6, 0, home=5, e=e, stop=True)
-        self.say("ah--!", (200, 214, 240), 20)
-        self.slip = 0.5
-        yield from self.wait(0.12)
-        self.world["shake"] = max(self.world["shake"], 7)
-        self.world["effects"].append(Shock(self.x, self.y, 84, ASAC, 0.35))
-        splat(self.world, self.x, self.y, 6, (220, 214, 206), 160)
-        area(self, self.foes, self.world, self.x, self.y, 74, 12, 420, daze=1.6)
-        yield from self.wait(0.35)
-
     def m_aquarium(self, e):
-        """Nobody asked."""
-        facts, stars = random.sample(FACTS, 5), random.sample(range(1, 11), 5)
-        yield from self.wait(0.15)
-        for i in range(5):
-            self.talk = facts[i]
-            self.world["effects"].append(StarFlash(stars[i]))
-            e = self.near()
-            e.apply_daze(1.6)
-            Kit.hit(self, e, 5 / self.dmg_mult)
-            if i % 2:
-                say(self.world, e.x, e.y - 48, random.choice(BORED), (206, 214, 226), 15, 0.9)
-            yield from self.wait(0.72)
-        self.talk = None
+        """Nobody asked. (The talking itself is in ramble.)"""
+        if not self.facts:
+            self.facts = [(None, 0)] + list(zip(random.sample(FACTS, 5), random.sample(range(1, 11), 5)))
+            self.tick = 0.0
+        yield from self.wait(0.2, True)
 
     def m_throw(self, e):
         for i in range(3):
@@ -300,14 +329,14 @@ class Yoru(Kit):
             yield from self.wait(0.16, True)
 
     def stop(self):
-        self.weapon = self.talk = None
+        self.weapon = None
         super().stop()
 
     def over(self, surf):
         for i in range(self.lives):                       # what is left of the contract
             a = -math.pi / 2 + (i - (self.lives - 1) / 2) * 0.33
             prop(surf, "bullet", self.x + math.cos(a) * 47, self.y + math.sin(a) * 47, 22, -math.pi / 2)
-        if self.talk:
+        if self.talk and self.type == "ASA":
             bubble(surf, self.x, self.y - self.radius * 1.4, self.talk)
         if self.weapon:
             n, size, off = self.weapon

@@ -1,5 +1,5 @@
 """
-SANTA CLAUS (325 HP). Contracts with the Doll, Curse and Hell Devils, and she is more than one person.
+SANTA CLAUS (345 HP). Contracts with the Doll, Curse and Hell Devils, and she is more than one person.
 - Passive DOLLS: every few seconds somebody she touched turns up to help (4 at most). One of them takes half of a big hit.
 - DOLL form below 60% HP: all those arms.
 - Below 30% she eats the Darkness Devil's flesh. In the dark she heals the whole time, unless you keep hitting her.
@@ -9,9 +9,8 @@ from .aki import curse_grab
 from .darkness import shade
 
 RUST, BONE, HELLC = (196, 128, 62), (206, 200, 196), (150, 130, 160)
-sprite("SANTA", "santa", RUST, 1.5, "Santa Claus")
-sprite("SANTA_FULL", "santa_full", RUST, 1.95)
-sprite("SANTA_COAT", "santa_coat", RUST, 1.5)
+sprite("SANTA", "santa_coat", RUST, 1.55, "Santa Claus")         # her actual body. Everybody else is a pawn
+sprite("SANTA_PAWN", "santa", RUST, 1.5, "Doll")
 sprite("DOLL", "doll", BONE, 1.95, "Santa Claus")
 sprite("DOLL_FULL", "doll_full", BONE, 1.95)
 sprite("HELLDOLL", "helldoll", HELLC, 2.25, "Santa Claus")
@@ -20,7 +19,7 @@ sprite("SANTA_OLD", "santa_old", BONE, 1.5, "Doll")
 sprite("SANTA_BOY", "santa_boy", BONE, 1.5, "Doll")
 sprite("DOLL_HEAD", "doll_head", BONE, 1.4, "Doll")
 sprite("DOLL_ARM", "doll_arm", BONE, 1.6)
-DOLLS = ("SANTA_OLD", "SANTA_BOY", "SANTA_COAT", "DOLL_HEAD")
+DOLLS = ("SANTA_OLD", "SANTA_BOY", "SANTA_PAWN", "DOLL_HEAD")
 
 
 class Santa(Kit):
@@ -28,14 +27,14 @@ class Santa(Kit):
              "HELLDOLL": ["impale", "arms", "crawl", "heads", "hell"]}
 
     def __init__(self, x, y):
-        super().__init__("SANTA", x, y, 325, RUST, 24, 205.0, 1.95)
+        super().__init__("SANTA", x, y, 345, RUST, 24, 205.0, 1.95)
         self.dolls, self.next, self.calm, self.nails, self.nail, self.punch = [], 2.0, 9.0, {}, False, []
 
     def passive(self, dt):
         self.next -= dt
         self.calm += dt
         if self.next <= 0 and len(self.dolls) < 4:
-            self.next = 3.6
+            self.next = 3.0
             self.dolls.append([random.choice(DOLLS), self.x, self.y])
         for i, d in enumerate(self.dolls):
             a = self.age * 0.8 + i * math.tau / 4
@@ -94,9 +93,9 @@ class Santa(Kit):
     def m_touch(self, e):
         """One hand on your shoulder, and you are a doll."""
         yield from self.windup(0.15, e)
-        yield from self.dash(aim(self, e), 690, 0.5, 10, 0, home=6, e=e, stun=0.9, stop=True)
+        yield from self.dash(aim(self, e), 690, 0.5, 10, 0, home=6, e=e, stun=1.8, stop=True)
         for f in self.struck[:1]:
-            f.sealed = max(f.sealed, 0.9)
+            f.sealed = max(f.sealed, 1.8)
             say(self.world, f.x, f.y - 50, "santa claus...", (236, 226, 210), 17, 1.2)
             if len(self.dolls) < 4:
                 self.dolls.append([random.choice(DOLLS), f.x, f.y])
