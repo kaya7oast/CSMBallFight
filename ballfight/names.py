@@ -12,7 +12,7 @@ NAMES = {
                  crackers="Firecrackers", head="Head Throw", pillar="Dive Bomb"),
     "Quanxi": dict(still="Still Cut", volley="Arrow Volley", blink="Blink Blades", rain="Arrow Rain", dance="Four Swords"),
     "Falling": dict(flip="Gravity", cutlery="Cutlery", arms="Many Arms", serve="Appetiser", door="Cellar Door", head="Lost Her Head"),
-    "Himeno": dict(choke="Ghost's Hands", swat="Ghost Swat", smoke="Smoke Break", cut="Katana", kiss="Blown Kiss", barrage="Barrage", crush="Crush"),
+    "Himeno": dict(choke="Ghost's Hands", swat="Ghost Swat", smoke="Smoke Break", cut="Katana", kiss="Blown Kiss", barrage="Barrage", puppet="Possession", through="Walks Through You", graves="Hands From Below", palm="The Big Hand"),
     "Darkness": dict(arms="Arms", step="Dark Step", croak="Croak", lines="World Cuts", night="Night"),
     "Santa": dict(touch="Doll Touch", send="Dolls", nail="Curse Nail", hell="Hell Devil", arms="Doll Arms", heads="Doll Heads", crawl="Crawl",
                   hug="Hug", impale="Impale"),

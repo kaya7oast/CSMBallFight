@@ -15,6 +15,7 @@ from .fonts import get_font, fit_font
 from .juice import charge, glow, outlined
 from .kit import aim, area, boom, chain, cut, dist, inside, pic, prop, say, splat, Mark, Shot, Fall, Cameo, INK, BLOOD
 from .stages import FULL
+from .voices import speak
 
 SUPERS = {}
 CUTIN = 1.25
@@ -203,6 +204,7 @@ def launch(world, team, caster, cls):
     cam = world.get("cam")
     if cam:
         cam.focus(caster.x, caster.y, 1.18, 0.3)
+    speak(team.info["key"], "super")
     SFX_SUPER.play()
 
 

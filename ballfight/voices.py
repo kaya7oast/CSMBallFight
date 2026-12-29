@@ -1,8 +1,8 @@
 """
 Character voice clips (sounds/ folder, .ogg or .wav).
 
-play_voice("power_laugh") plays a clip if it exists; missing clips are silently skipped, so
-fighters can call it freely. Each speaker (the part before the first "_") has a short cooldown
+speak("POWER", "super") plays power_super.ogg if it exists; missing clips are silently skipped, so
+anything can call it freely. The full list of names is in VOICE_CLIPS.txt. Each speaker (the part before the first "_") has a short cooldown
 so the same character doesn't talk over themselves. Turn everything off with VOICES_ON in config.
 """
 import os
@@ -46,14 +46,23 @@ def has_voice(name):
 def play_voice(*names, cooldown=0.8, maxtime=0):
     """Play one of the given clips at random (only ones that exist). Speaker cooldown in seconds."""
     if SETTINGS["mute"] or not SET["voices"]:
-        return
+        return False
     have = [n for n in names if n in _SOUNDS]
     if not have:
-        return
+        return False
     name = random.choice(have)
     speaker = name.split("_")[0]
     now = pygame.time.get_ticks() / 1000.0
     if now - _last_spoke.get(speaker, -99) < cooldown:
-        return
+        return False
     _last_spoke[speaker] = now
     _SOUNDS[name].play(maxtime=maxtime)
+    return True
+
+
+def speak(key, what, cooldown=0.0):
+    """speak("DENJI", "super") plays denji_super, denji_super2, denji_super3... whichever exist (see VOICE_CLIPS.txt)."""
+    if not _SOUNDS or not key:
+        return False
+    n = f"{key}_{what}".lower()
+    return play_voice(n, *(f"{n}{i}" for i in range(1, 10)), cooldown=cooldown)

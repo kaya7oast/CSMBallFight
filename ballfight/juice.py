@@ -368,6 +368,9 @@ def on_ko(f, world):
         a.team_ref.stats["kos"] += 1
     ax, ay = (a.x, a.y) if a is not None else (f.x, f.y + 10)
     world["effects_top"].append(KOFly(f, ax, ay))
+    if f.core and getattr(f, "team_ref", None):
+        from .voices import speak
+        speak(f.team_ref.info["key"], "ko")
     world["effects_top"].append(HitSpark(f.x, f.y, 330, "white", 0.5))
     world["effects_top"].append(Shock(f.x, f.y, 150, f.color, 0.5))
     SFX_KO.play()

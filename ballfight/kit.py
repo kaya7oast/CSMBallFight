@@ -23,6 +23,7 @@ from .base import BaseFighter
 from .juice import HitSpark, Shock, glow
 from .names import NAMES
 from .teams import SingleBossTeam
+from .voices import speak
 
 BLOOD = (196, 28, 40)
 INK = (28, 20, 24)
@@ -399,7 +400,7 @@ UPRIGHT = {"door", "cloche", "snowball", "tank", "flesh"}
 
 
 TEMPO = 0.96          # how fast moves play out (1 = as written)
-REST = 0.87           # everybody waits this much longer between moves
+REST = 0.85           # everybody waits this much longer between moves
 READY_T = 0.26         # everybody stops and gets ready for this long before a move
 
 
@@ -536,6 +537,8 @@ class Kit(BaseFighter):
         text = NAMES.get(type(self).__name__, {}).get(move)
         if text:
             self.tag, self.tag_t = text, 1.35
+        key = self.team_ref.info["key"] if getattr(self, "team_ref", None) else self.type
+        speak(key, move, 2.5) or random.random() < 0.3 and speak(key, "attack", 2.5)
 
     def stop(self):
         if self.g is not None:

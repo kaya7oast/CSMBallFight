@@ -447,7 +447,7 @@ class Quanxi(Act):
             self.rain = [r for r in self.rain if r[2] < 1]
             yield
         self.hush, self.rain = True, []                 # until there is only one thing left
-        yield from self.wait(0.7)
+        yield from self.wait(0.95)
         self.mind, self.hush, self.flash = 0.0, False, 1.0
         SFX_EVENT.play()
         from .juice import BigText
@@ -482,23 +482,20 @@ class Quanxi(Act):
             pic(surf, "COSMO", c[0], c[1] + math.sin(self.t * 9) * 4, 36, math.sin(self.t * 5) * 8)
 
     def paint_top(self, surf):
+        from .finishers import art
         cx, cy = FULL.centerx, FULL.centery
         if getattr(self, "mind", 0):
             clip = surf.get_clip()
             surf.set_clip(FULL.clip(clip))
             surf.fill((10, 7, 16))
             if self.hush:                               # silence
-                t = get_font(24).render("halloween", True, (255, 160, 80))
-                surf.blit(t, t.get_rect(center=(cx, cy)))
+                art(surf, "scenes/desk", cx, cy, h=FULL.h, anchor="center")
             else:
-                for i in range(6):                      # a library with no end: frames of shelves flying past
-                    z = (i / 6 + self.seed * 0.5) % 1
-                    k = z ** 2.2
-                    r = pygame.Rect(0, 0, int(60 + 760 * k), int(80 + 1010 * k))
-                    r.center = (cx, cy)
-                    v = int(20 + 60 * z)
-                    pygame.draw.rect(surf, (v + 14, v // 2 + 8, v // 2 + 14), r, max(1, int(9 * k)))
-                for i in range(26):                     # and all of its books
+                size = 720                              # a library with no end, and you are falling down it
+                v = self.seed * 620 % size
+                for i in range(2):
+                    art(surf, "scenes/shelves", cx, FULL.top - v + i * size, h=size + 2, anchor="midtop")
+                for i in range(16):                     # and all of its books
                     z = (i * i * 0.137 + self.seed * 0.5) % 1
                     k = z ** 2.2
                     a = i * 2.4 + self.seed * 0.35
@@ -512,10 +509,14 @@ class Quanxi(Act):
                 for word, a, u, s in self.rain:         # everything there is to know, coming in
                     k = (1 - u) ** 1.5
                     hal = word == "HALLOWEEN"
-                    t = get_font(max(8, int((14 + 20 * k) * s) // 3 * 3)).render(word, True, (255, 150, 60) if hal else (236, 226, 206))
+                    f = get_font(max(8, int((14 + 20 * k) * s) // 3 * 3))
+                    q = f.render(word, True, (12, 8, 14))
+                    x, y = int(cx + math.cos(a) * 250 * k), int(cy + math.sin(a) * 330 * k)
+                    for dx, dy in ((2, 2), (-2, 0), (0, -2)):
+                        surf.blit(q, q.get_rect(center=(x + dx, y + dy)))
+                    t = f.render(word, True, (255, 150, 60) if hal else (248, 240, 224))
                     t.set_alpha(int(255 * min(1, u / 0.12)))
                     surf.blit(t, t.get_rect(center=(int(cx + math.cos(a) * 250 * k), int(cy + math.sin(a) * 330 * k))))
-                pic(surf, "COSMO", cx, FULL.bottom - 74 + math.sin(self.t * 3) * 6, 40, math.sin(self.t * 2) * 6)
             surf.set_clip(clip)
         f = getattr(self, "flash", 0)
         if f > 0:
@@ -542,11 +543,70 @@ class Halloween:
         pass
 
 
+class Block:
+    """An apartment block, thrown."""
+    def __init__(self, owner, x, y, tx, ty, dmg):
+        self.owner, self.x, self.y, self.tx, self.ty, self.dmg = owner, x, y, tx, ty, dmg
+        self.a, self.v, self.alive = math.atan2(ty - y, tx - x), 500.0, True
+
+    def update(self, dt, enemies, world):
+        self.v += 3600 * dt
+        d = math.hypot(self.tx - self.x, self.ty - self.y)
+        self.x += math.cos(self.a) * self.v * dt
+        self.y += math.sin(self.a) * self.v * dt
+        if d > self.v * dt:
+            return
+        self.alive = False
+        o, x, y = self.owner, self.tx, self.ty
+        boom(world, x, y, 250, DUST, 26)
+        world["cam"].hitstop(0.16)
+        area(o, [e for e in enemies if e.alive], world, x, y, 122, self.dmg, 900, stun=0.6)
+        for k in range(9):                               # and then all the pieces of it
+            a = self.a + math.pi + (k - 4) * 0.42 + random.uniform(-0.1, 0.1)
+            world["hazards"].append(Shot(o, x + math.cos(a) * 60, y + math.sin(a) * 60, a, random.uniform(330, 520), 6, pic=random.choice(("chunk", "chunk", "knife", "fork")), size=random.choice((44, 56, 70)), r=17, spin=300))
+
+    def draw(self, surf):
+        prop(surf, "block", self.x - math.cos(self.a) * 120, self.y - math.sin(self.a) * 120, 330, self.a + math.pi / 2)
+
+
+class Hunt:
+    """Nobody can see it. Every couple of seconds it is right there."""
+    def __init__(self, owner):
+        self.owner, self.t, self.n, self.alive, self.x, self.y, self.eyes = owner, 0.0, 1.6, True, owner.x, owner.y, None
+
+    def update(self, dt, enemies, world):
+        self.t += dt
+        self.n -= dt
+        prey = [e for e in enemies if e.alive and e.blind > 0 and not e.in_air]
+        if self.eyes:
+            e, a, k = self.eyes
+            self.eyes = (e, a, k - dt)
+            if k - dt <= 0:
+                self.eyes = None
+                if e.alive and not e.in_air:
+                    cut(world, e.x, e.y, a + 1.57, 240)
+                    SFX_SLASH.play()
+                    if self.owner.hit(e, 6, math.cos(a) * -240, math.sin(a) * -240):
+                        splat(world, e.x, e.y, 12)
+        elif self.n <= 0 and prey:
+            self.n = 1.9
+            self.eyes = (random.choice(prey), random.uniform(0, math.tau), 0.4)
+        self.alive = self.owner.alive and self.t < 9.0 and (bool(prey) or self.t < 0.5)
+
+    def draw(self, surf):
+        if self.eyes:
+            e, a, k = self.eyes
+            x, y = e.x + math.cos(a) * 62, e.y + math.sin(a) * 62
+            shade(surf, x, y, 74, 230)
+            pic(surf, "DARKNESS", x, y, 36, 0, False, 235 * min(1, (0.4 - k) / 0.18))
+
+
 @super_move("FALLING", "FULL COURSE", "up is wherever I say it is.")
 class Falling(Act):
-    """She throws gravity around like a toy, then serves everything in the drawer at once."""
+    """She throws gravity around like a toy, then picks up a building and throws that."""
     def script(self, o, w):
-        self.beam_, self.a, self.charge = None, 0.0, 0.0
+        self.bx = self.by = self.tx = self.ty = 0.0
+        self.up, self.ba, self.panel = None, 0.0, 0.0
         t = 0.0
         while t < 0.4:
             t += self.dt
@@ -554,7 +614,7 @@ class Falling(Act):
             self.size = 1 + 0.35 * min(1, t / 0.4)
             yield
         last = None
-        for i in range(7):                              # slam. slam. slam.
+        for i in range(6):                              # slam. slam. slam.
             d = random.choice([q for q in ((0, -1), (1, 0), (0, 1), (-1, 0)) if q != last])
             last = d
             say(w, o.x, o.y - 74, {(0, -1): "up", (0, 1): "down", (1, 0): "right", (-1, 0): "left"}[d], (150, 200, 255), 24, 0.4)
@@ -571,59 +631,60 @@ class Falling(Act):
                 yield
         self.rot = self.lift = 0.0
         e = self.foe()
-        x, y = (AR.left + 74 if e.x > AR.centerx else AR.right - 74), max(AR.top + 90, min(AR.bottom - 90, AR.bottom + AR.top - e.y))
-        t = 0.0
-        while t < 0.75:                                 # hands out. something is coming
+        side = -1 if e.x > AR.centerx else 1            # the building comes out of the ground on the far side
+        self.bx, t, n = AR.centerx + side * 158, 0.0, 0.0
+        SFX_CHARGE.play()
+        while t < 1.15:
             t += self.dt
-            self.move(x, y, 9)
-            e = self.foe()
-            self.a, self.charge = aim(o, e), min(1.0, t / 0.7)
-            yield
-        SFX_SUPER.play()
-        self.beam_, t, n, hurt = 1.0, 0.0, 0.0, 0.0
-        kinds = ("knife", "fork", "knife", "cleaver", "fork")
-        self.bits = []
-        while t < 2.1:
-            t += self.dt
-            e = self.foe()
-            d = (aim(o, e) - self.a + math.pi) % math.tau - math.pi
-            self.a += max(-0.75 * self.dt, min(0.75 * self.dt, d))
-            c, q = math.cos(self.a), math.sin(self.a)
             n -= self.dt
-            while n <= 0:
-                n += 0.011
-                self.bits.append([random.choice(kinds), random.uniform(-34, 34), 30.0, random.uniform(1250, 1600)])
-            for b in self.bits:
-                b[2] += b[3] * self.dt
-            self.bits = [b for b in self.bits if b[2] < 860]
-            hurt -= self.dt
-            if hurt <= 0:
-                hurt = 0.1
-                w["shake"] = max(w["shake"], 5)
-                for f in self.live:
-                    dx, dy = f.x - o.x, f.y - o.y
-                    if dx * c + dy * q > 0 and abs(-dx * q + dy * c) < 44 + f.radius * 0.6:
-                        o.hit(f, 1.7, c * 60, q * 60)
-            self.beam_ = min(1.0, t / 0.12, max(0, (2.1 - t) / 0.2))
+            u = min(1.0, t / 1.05)
+            self.up = u
+            self.move(AR.centerx + side * 60, AR.bottom - 120, 6)
+            self.by = AR.centery + 60 - 200 * u * u * (3 - 2 * u)
+            self.ba = -side * 0.12 * math.sin(t * 5) * (1 - u)
+            w["shake"] = max(w["shake"], 5)
+            if n <= 0:
+                n = 0.09
+                splat(w, self.bx + random.uniform(-60, 60), AR.centery + 200, 4, DUST, 260)
             yield
-        self.beam_ = None
-        yield from self.wait(0.2)
+        t = 0.0
+        while t < 0.85:                                 # EAT THIS.
+            t += self.dt
+            e = self.foe()
+            if t < 0.62:
+                self.tx, self.ty = inside(e.x + e.vx * 0.2, e.y + e.vy * 0.2, 60)
+            goal = math.atan2(self.ty - self.by, self.tx - self.bx) + math.pi / 2
+            d = (goal - self.ba + math.pi) % math.tau - math.pi
+            self.ba += d * min(1, 7 * self.dt)
+            self.panel = min(1.0, t / 0.12, (0.85 - t) / 0.1)
+            yield
+        self.up = None
+        SFX_WHOOSH.play()
+        w["hazards"].append(Block(o, self.bx, self.by, self.tx, self.ty, 40))
+        yield from self.wait(1.5)
 
     def paint(self, surf):
-        o = self.o
-        c, q = math.cos(getattr(self, "a", 0)), math.sin(getattr(self, "a", 0))
-        k = getattr(self, "charge", 0)
-        if k and self.beam_ is None and self.t < 5:
-            r = int(46 * k + 5 * math.sin(self.t * 40))
-            glow(surf, o.x + c * 58, o.y + q * 58, r * 1.7, (235, 226, 255), k)
-            for i in range(8):                          # cutlery gathers in a ring
-                a = i * math.tau / 8 + self.t * 7
-                prop(surf, ("knife", "fork")[i % 2], o.x + c * 58 + math.cos(a) * (96 - 46 * k), o.y + q * 58 + math.sin(a) * (96 - 46 * k), 46, a + math.pi)
-        if getattr(self, "beam_", None):
-            beam(surf, o.x + c * 40, o.y + q * 40, o.x + c * 860, o.y + q * 860, 118 * self.beam_, 105)
-            for kind, off, d, sp in self.bits:
-                prop(surf, kind, o.x + c * d - q * off, o.y + q * d + c * off, 68, self.a)
-            glow(surf, o.x + c * 48, o.y + q * 48, 84 * self.beam_, (255, 236, 220), 1.0)
+        if getattr(self, "up", None) is None:
+            return
+        shade(surf, self.bx, AR.centery + 200, 90, 170)
+        if self.tx:
+            r = int(122 + 4 * math.sin(self.t * 24))
+            shade(surf, self.tx, self.ty, r, 150)
+            pygame.draw.circle(surf, (236, 96, 70), (int(self.tx), int(self.ty)), r, 3)
+
+    def paint_top(self, surf):
+        if getattr(self, "up", None) is None:
+            return
+        prop(surf, "block", self.bx, self.by, 130 + 200 * self.up, self.ba)
+        for i in range(6):                              # bits of the street float up with it
+            a = i * 1.05 + self.t
+            prop(surf, "chunk", self.bx + math.cos(a) * 92, self.by + 130 + math.sin(a * 1.3) * 40, 26 + 6 * (i % 3), a)
+        if self.panel > 0:
+            from .finishers import art
+            left = self.bx < AR.centerx                  # on her side, so it never covers whoever is about to be hit
+            x = AR.left + 50 - 130 * (1 - self.panel) if left else AR.right - 50 + 130 * (1 - self.panel)
+            art(surf, "scenes/eat_this", x, AR.bottom - 172, h=330, anchor="center")
+            pygame.draw.rect(surf, INK, (x - 47, AR.bottom - 338, 94, 332), 3)
 
 
 @super_move("HIMENO", "GHOST DEVIL", "here. have my other eye.")
@@ -726,7 +787,9 @@ class Darkness(Act):
                 e.hexed = max(e.hexed, 0.3)
             yield
         self.walk, self.rows, self.black = None, 0, 1.0
-        for e in self.live:
+        SFX_SLASH.play()
+        for e in self.live:                             # the last thing you see is your own arms
+            disarm(o, e, w, 12, 5.0)
             e.blind = max(e.blind, 10.0)
             say(w, e.x, e.y - 54, "I can't see...", (214, 210, 226), 18, 1.6)
         yield from self.wait(0.9)
@@ -744,6 +807,7 @@ class Darkness(Act):
             yield from self.wait(0.2)
         yield from self.wait(0.5)
         w["hazards"].append(Dusk(o, 10.0 - 2.2))
+        w["hazards"].append(Hunt(o))
 
     def paint(self, surf):
         for i in range(getattr(self, "rows", 0)):

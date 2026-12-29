@@ -15,7 +15,8 @@ from .stages import DEFAULT, STAGES, THEMED, Weather, load_stage, stage_objects
 from .supers import draw_cutin, step_cutin
 from .fonts import get_font
 from .drawing import draw_outlined_text
-from .voices import init_voices
+from . import finishers
+from .voices import init_voices, speak
 from .teams import build_ffa, build_side, sub_teams
 from .menu import SelectMenu
 from . import fighters  # noqa: F401  (registers all characters)
@@ -69,6 +70,7 @@ class Match:
         self.winner = None
         self.out = []            # sides in the order they were knocked out
         self.anim = 0.0
+        self.scene = None        # finishing scene (finishers.py)
         self.ready = READY_TIME + GO_TIME
         self.cheered = False
         play_music("boss" if mode == "RAID" else "battle")
@@ -95,6 +97,7 @@ class Match:
             self.ready = max(0.0, self.ready - dt)
             if was and self.ready <= GO_TIME:
                 SFX_CHARGE.play()
+                speak(random.choice(self.sides).info["key"], "intro")
         bdt = cam.tick(dt)
         if w["cutin"]:
             me = w["cutin"]["s"].owner.side_key
@@ -114,14 +117,30 @@ class Match:
                 cam.hitstop(0.25)
                 cam.slowmo(1.0, 0.25)
                 w["effects_top"].append(BigText("K.O.!!", (255, 96, 104), ARENA_RECT.centery, 104, 1.25))
-                play_music("victory", loop=False)
+                self.scene = finishers.pick(self.winner, self.sides, self.mode)
+                if not self.scene:
+                    self.celebrate()
         elif self.winner:
+            if self.scene and self.anim > 1.05:
+                self.scene.update(dt)
+                if self.scene.done:
+                    self.scene = None
+                    self.celebrate()
+                return
             self.anim += dt
             if self.anim > 1.15 and not self.cheered:
                 self.cheered = True
                 SFX_CHEER.play()
                 w["confetti"] = [Confetti() for _ in range(70)] + [Confetti(x, 520, True) for x in (60, 480) for _ in range(28)]
         step_fx(self.fighters, w, bdt)
+
+    def celebrate(self):
+        play_music("victory", loop=False)
+        speak(self.winner.info["key"], "win")
+
+    @property
+    def in_scene(self):
+        return self.scene is not None and self.anim > 1.05
 
     def tick_deco(self, dt):
         self.weather.update(dt, self.world.get("wind", 0.0))
@@ -132,6 +151,9 @@ class Match:
 
     def draw(self, frame, dt, speed, pressed, label="WINS!", labels=None):
         w = self.world
+        if self.in_scene:
+            self.scene.draw(frame)
+            return
         frame.blit(self.bg, (0, 0))
         if self.mode == "FFA":
             draw_ffa_ui(frame, self.sides, w["time"], speed, dt)
@@ -249,6 +271,8 @@ async def main():
                         SFX_WARN.play()
             screen.blit(frame, (0, 0))
         else:
+            if match.in_scene and (click or action not in (None, "MENU")):
+                match.scene.done, click, action = True, None, None      # any tap skips a finishing scene
             if click:
                 action = next((n for n, r in BUTTONS.items() if r.collidepoint(click)), None)
                 ffa = match.mode == "FFA"

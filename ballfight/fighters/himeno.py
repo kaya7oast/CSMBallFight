@@ -1,7 +1,8 @@
 """
-HIMENO (295 HP). Her contract is with the Ghost Devil, and it always wants another piece of her.
+HIMENO (305 HP). Her contract is with the Ghost Devil, and it always wants another piece of her.
 - GHOST'S ARM: nobody can see it. It just has you by the neck.
 - Passive PAYMENT: at 75 / 50 / 25% HP the Ghost takes a body part: one more arm in every attack and +10% damage.
+- The GHOST: climbs inside you, goes straight through you, reaches up through the floor, brings one big hand down.
 - "TAKE ALL OF ME": when she goes down she gives the Ghost everything, and the GHOST DEVIL finishes the fight for as
   long as it lasts.
 """
@@ -153,12 +154,73 @@ class BlownKiss(Shot):
         prop(surf, "kiss", self.x, self.y + math.sin(self.t * 9) * 4, s, 0)
 
 
+class Grave:
+    """A patch of floor with arms in it. Whoever steps there is held by the ankles."""
+    def __init__(self, owner, x, y):
+        self.owner, self.x, self.y, self.t, self.alive, self.got, self.k = owner, x, y, 0.0, True, None, random.uniform(0, 6)
+
+    def update(self, dt, enemies, world):
+        self.t += dt
+        if self.got is None and 0.6 < self.t < 3.6:
+            for e in enemies:
+                if e.alive and not e.in_air and dist(self, e) < 24 + e.radius * 0.7:
+                    self.got = e
+                    self.owner.hit(e, 10, stun=0.55)
+                    say(world, e.x, e.y - 50, "grabbed", PALE, 15, 0.6)
+                    self.t = max(self.t, 3.1)
+                    break
+        self.alive = self.t < 3.9 and self.owner.alive
+
+    def draw(self, surf):
+        k = min(1.0, max(0.0, (self.t - 0.45) / 0.2), max(0.0, (3.9 - self.t) / 0.25))
+        q = min(1.0, self.t / 0.3, max(0.0, (3.9 - self.t) / 0.25))
+        pygame.draw.ellipse(surf, (12, 18, 24), (self.x - 32 * q, self.y - 14 * q, 64 * q, 30 * q))
+        pygame.draw.ellipse(surf, PALE, (self.x - 32 * q, self.y - 14 * q, 64 * q, 30 * q), 2)
+        if k > 0:
+            for i in (-1, 0, 1):
+                a = -math.pi / 2 + i * 0.42 + 0.16 * math.sin(self.t * 7 + i * 2 + self.k)
+                hand(surf, self.x + i * 14 + math.cos(a) * 30 * k, self.y + math.sin(a) * 34 * k, a, 8 + 16 * k, 235)
+
+
+class Palm:
+    """One enormous hand comes down on somebody."""
+    AIM, FALL = 0.62, 0.95
+
+    def __init__(self, owner, e):
+        self.owner, self.e, self.x, self.y, self.t, self.alive, self.hit = owner, e, e.x, e.y, 0.0, True, False
+
+    def update(self, dt, enemies, world):
+        self.t += dt
+        if self.t < self.AIM and self.e.alive:
+            k = min(1, 9 * dt)
+            self.x, self.y = self.x + (self.e.x - self.x) * k, self.y + (self.e.y - self.y) * k
+        if self.t >= self.FALL and not self.hit:
+            self.hit = True
+            boom(world, self.x, self.y, 150, PALE, 16)
+            for e in enemies:
+                if e.alive and not e.in_air and dist(self, e) < 92 + e.radius * 0.5:
+                    self.owner.hit(e, 22, stun=0.7)
+        self.alive = self.t < self.FALL + 0.5 and self.owner.alive
+
+    def draw(self, surf):
+        u = min(1.0, self.t / self.FALL)
+        r = int(30 + 66 * u)
+        pygame.draw.circle(surf, PALE, (int(self.x), int(self.y)), 96, 2)
+        q = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
+        pygame.draw.circle(q, (8, 14, 20, int(170 * u)), (r, r), r)
+        surf.blit(q, (int(self.x) - r, int(self.y) - r))
+        d = max(0.0, self.FALL - self.t) / 0.16
+        if d < 1 or self.hit:
+            hand(surf, self.x, self.y - 18 - 620 * (0 if self.hit else d), math.pi / 2, 118, 245 * min(1, (self.FALL + 0.5 - self.t) / 0.25))
+
+
 class Himeno(Kit):
-    MOVES = {"HIMENO": ["choke", "swat", "smoke", "cut", "kiss", "choke"], "GHOST": ["swat", "barrage", "crush", "choke"]}
+    MOVES = {"HIMENO": ["choke", "swat", "smoke", "cut", "kiss", "choke"], "GHOST": ["puppet", "through", "graves", "palm", "barrage"]}
 
     def __init__(self, x, y):
-        super().__init__("HIMENO", x, y, 295, PINE, 24, 222.0, 2.25)
+        super().__init__("HIMENO", x, y, 305, PINE, 24, 222.0, 2.25)
         self.paid, self.sword, self.gone = 0, False, False
+        self.fade, self.ride, self.lane, self.rush = 255, None, None, None
 
     def passive(self, dt):
         if self.type == "HIMENO" and self.paid < 3 and self.hp < self.max_hp * (0.75 - 0.25 * self.paid):
@@ -167,15 +229,15 @@ class Himeno(Kit):
             self.dmg_mult += 0.1
             splat(self.world, self.x, self.y, 10)
         if self.type == "GHOST":
-            self.hp = max(0.0, self.hp - 9 * dt)              # it only stays until the payment runs out
+            self.hp = max(0.0, self.hp - 7.5 * dt)              # it only stays until the payment runs out
 
     def dying(self):
         if self.gone:
             return False
         self.gone = True
         self.stop()
-        self.hp = self.max_hp * 0.42
-        self.become("GHOST", PALE, 135.0, 1.45, 32)
+        self.hp = self.max_hp * 0.48
+        self.become("GHOST", PALE, 150.0, 0.95, 32)
         self.world["effects"].append(Shock(self.x, self.y, 170, PALE, 0.5))
         from ..juice import BigText
         self.world["effects_top"].append(BigText("TAKE ALL OF ME", (170, 220, 232), None, 48, 1.4, "the Ghost Devil"))
@@ -235,6 +297,91 @@ class Himeno(Kit):
         yield from self.wait(0.3, True)
 
     # ---- the Ghost itself
+    def vanish(self, t, a=0):
+        """Fade to alpha a over t seconds."""
+        a0, u = self.fade, 0.0
+        while u < 1:
+            u = min(1.0, u + self.dt / t)
+            self.fade = a0 + (a - a0) * u
+            yield
+
+    def m_puppet(self, e):
+        """It climbs inside you, and then you are the one doing it."""
+        yield from self.vanish(0.3, 60)
+        t = 0.0
+        while t < 1.2 and e.alive and dist(self, e) > 26:
+            t += self.dt
+            self.step(aim(self, e), 520)
+            yield
+        if not e.alive or dist(self, e) > 60 or e.in_air:
+            yield from self.vanish(0.2, 255)
+            return
+        self.ride = e
+        SFX_CHARGE.play()
+        say(self.world, e.x, e.y - 56, "it's inside me", PALE, 18, 1.0)
+        yield from self.wait(0.3)
+        for i in range(3):
+            if not e.alive:
+                break
+            d = [(AR.right - e.x, 1, 0), (e.x - AR.left, -1, 0), (AR.bottom - e.y, 0, 1), (e.y - AR.top, 0, -1)]
+            _, dx, dy = max(d)                            # the wall that is furthest away
+            f = Fall(self, e, dx, dy, 12)
+            f.v = 620.0
+            self.world["hazards"].append(f)
+            t = 0.0
+            while t < 0.5 and e.alive:
+                t += self.dt
+                self.x, self.y = e.x, e.y
+                yield
+        self.ride = None
+        self.x, self.y = inside(e.x + 60, e.y - 60, self.radius)
+        yield from self.vanish(0.2, 255)
+
+    def m_through(self, e):
+        """Walls, floors and people are all the same to it."""
+        for i in range(3):
+            e = self.near()
+            a = random.choice((0, math.pi / 2, math.pi, -math.pi / 2, 0.8, -0.8, 2.3, -2.3))
+            tx, ty = inside(e.x + e.vx * 0.25, e.y + e.vy * 0.25)
+            self.lane = [tx, ty, a, 0.0]
+            yield from self.vanish(0.16, 0)
+            t = 0.0
+            while t < 0.36:
+                t += self.dt
+                self.lane[3] = t / 0.36
+                yield
+            SFX_WHOOSH.play()
+            got, d = set(), -430.0
+            while d < 430:
+                d += 2100 * self.dt
+                self.rush = (tx + math.cos(a) * d, ty + math.sin(a) * d)
+                for f in self.foes:
+                    if f not in got and math.hypot(f.x - self.rush[0], f.y - self.rush[1]) < 58 + f.radius:
+                        got.add(f)
+                        if self.hit(f, 13, math.cos(a) * 160, math.sin(a) * 160, daze=1.0):
+                            f.cd_slow_timer = max(f.cd_slow_timer, 1.0)
+                yield
+            self.rush = self.lane = None
+            self.x, self.y = inside(tx + math.cos(a) * 170, ty + math.sin(a) * 170, self.radius)
+        yield from self.vanish(0.16, 255)
+
+    def m_graves(self, e):
+        """Arms come up through the floor. Watch your step."""
+        SFX_CHARGE.play()
+        for i in range(11):
+            f = random.choice(self.foes)
+            x, y = (f.x + f.vx * 0.5, f.y + f.vy * 0.5) if i % 4 == 0 else (random.uniform(AR.left + 40, AR.right - 40), random.uniform(AR.top + 50, AR.bottom - 40))
+            self.world["floor"].append(Grave(self, *inside(x, y, 34)))
+            yield from self.wait(0.07)
+        yield from self.wait(0.3)
+
+    def m_palm(self, e):
+        """One hand. A big one."""
+        p = Palm(self, e)
+        self.world["hazards"].append(p)
+        while p.alive:
+            yield
+
     def m_barrage(self, e):
         for i in range(5):
             f = random.choice(self.foes)
@@ -242,19 +389,40 @@ class Himeno(Kit):
             self.world["hazards"].append(Swat(self, *inside(f.x + f.vx * 0.2, f.y + f.vy * 0.2), a + random.uniform(-0.7, 0.7), 0.36, 11, 42, 200))
             yield from self.wait(0.2)
 
-    def m_crush(self, e):
-        for f in self.foes[:2]:
-            for k in range(4):
-                self.world["hazards"].append(Swat(self, *inside(f.x + f.vx * 0.3, f.y + f.vy * 0.3), k * math.pi / 2 + 0.78, 0.6, 7, 40, 0, 0.4))
-        yield from self.wait(0.9)
-
     def stop(self):
-        self.sword = False
+        self.sword, self.fade, self.ride, self.lane, self.rush = False, 255, None, None, None
         super().stop()
+
+    def draw(self, surf, enemies):
+        if self.alive and self.fade < 250:
+            self.under(surf)
+            if self.fade > 8 and not self.ride:
+                pic(surf, self.type, self.x, self.y, self.radius * 1.1, 0, False, self.fade)
+            self.over(surf)
+        else:
+            super().draw(surf, enemies)
+
+    def under(self, surf):
+        if self.lane:
+            x, y, a, k = self.lane
+            c, q = math.cos(a), math.sin(a)
+            for o in (-58, 58):                           # the lane it is about to come down
+                pygame.draw.line(surf, PALE, (x - q * o - c * 420, y + c * o - q * 420), (x - q * o - c * (420 - 840 * k), y + c * o - q * (420 - 840 * k)), 3)
 
     def over(self, surf):
         if self.sword:
             prop(surf, "katana", self.x + math.cos(self.angle) * 40, self.y + math.sin(self.angle) * 40, 80, self.angle)
+        if self.rush:
+            x, y = self.rush
+            a = self.lane[2] if self.lane else 0
+            for k in range(3, 0, -1):
+                pic(surf, "GHOST_BIG", x - math.cos(a) * 46 * k, y - math.sin(a) * 46 * k, 62, 0, math.cos(a) < 0, 120 - 30 * k)
+            pic(surf, "GHOST_BIG", x, y, 66, 0, math.cos(a) < 0, 240)
+        if self.ride:                                     # its face over yours, its hands on your strings
+            e = self.ride
+            pic(surf, "GHOST", e.x, e.y - 34, 40, 6 * math.sin(self.age * 9), False, 150)
+            for a in (0.5, math.pi - 0.5, 1.1, math.pi - 1.1):
+                hand(surf, e.x - math.cos(a) * 12, e.y - 4, a, 26, 220)
 
 
 fighter("HIMENO", [("Himeno", PINE)], PINE, Himeno, (PINE, PALE))

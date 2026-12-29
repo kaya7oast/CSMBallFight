@@ -5,7 +5,7 @@ import sys
 
 _PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "save.json")
 _KEY = "csm_ballfight_save"
-SET = {"stage": "TOKYO", "events": False, "music": True, "sfx": False, "voices": True, "shake": True, "numbers": True, "moves": True, "calm": False}
+SET = {"stage": "TOKYO", "events": False, "music": True, "sfx": False, "voices": True, "shake": True, "numbers": True, "moves": True, "calm": False, "scenes": True}
 STATS = {}     # mode -> roster key -> [fights, wins]
 MODES = ("1v1", "2v2", "FFA", "CUP")   # RAID is lopsided on purpose, so it does not count
 

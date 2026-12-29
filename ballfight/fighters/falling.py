@@ -16,7 +16,7 @@ class Falling(Kit):
     MOVES = {"FALLING": ["flip", "cutlery", "arms", "serve", "door", "flip"]}
 
     def __init__(self, x, y):
-        super().__init__("FALLING", x, y, 435, CHEF, 29, 125.0, 1.9)
+        super().__init__("FALLING", x, y, 435, CHEF, 29, 125.0, 1.785)
         self.lost, self.swing, self.dmg_mult = False, 0.0, 1.21
 
     def hit(self, e, dmg, *a, **k):

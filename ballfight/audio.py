@@ -157,6 +157,12 @@ def play_music(track, loop=True):
         duck_music(False)
         return
     SETTINGS["track"] = track
+    if track == "none":               # quiet (finishing scenes)
+        try:
+            pygame.mixer.music.fadeout(500)
+        except Exception:
+            pass
+        return
     try:
         pygame.mixer.music.load(os.path.join(AUDIO_DIR, f"music_{track}.ogg"))
         pygame.mixer.music.set_volume(_volume())

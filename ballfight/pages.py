@@ -65,13 +65,13 @@ MOVES = {
                ("Payment", "at 75/50/25% HP: +1 arm, +10% damage"),
                ("Smoke break", "+25 HP, then a cloud that dazes and hurts"),
                ("Blown kiss", "10 damage and a long daze"),
-               ("Take all of me", "down? the Ghost Devil fights on for a while")],
+               ("Take all of me", "down? the Ghost Devil fights on. it possesses, haunts, grabs")],
     "DARKNESS": [("Arms", "yours come off. you deal 35% less for 4s"),
                  ("Step", "gone, then behind you, three times"),
                  ("Croak", "stunned, bars frozen"),
                  ("Cuts", "lines through the whole arena"),
-                 ("Night", "a patch of dark that follows you"),
-                 ("Super", "leaves you blind for 10s: your aim is all over the place"),
+                 ("Too close", "stay in its ring 2.5s and your arms come off"),
+                 ("Super", "blind for 10s, and it hunts you in the dark"),
                  ("Primal fear", "bars fill 40% slower near it. can't be pushed")],
     "SANTA": [("Dolls", "up to 4 follow her. they grab you, or break for her"),
               ("Touch", "stunned 1.8s, and you get counted as a doll"),
@@ -174,26 +174,27 @@ class Pages:
                 ("events", "Random events", "surprises in the middle of a match", SET["events"]),
                 ("music", "Music", "the background songs", SET["music"]),
                 ("sfx", "Sound effects", "chainsaws, guns, hits", SET["sfx"]),
-                ("voices", "Voices", "clips from the sounds folder, if you add any", SET["voices"]),
+                ("voices", "Voices", "your clips from the sounds folder (see VOICE_CLIPS.txt)", SET["voices"]),
                 ("shake", "Screen shake", "the camera kicks on big hits", SET["shake"]),
                 ("numbers", "Damage numbers", "and other pop-up words", SET["numbers"]),
                 ("moves", "Move names", "a small tag shows what everybody is using", SET["moves"]),
+                ("scenes", "Finishing scenes", "when somebody loses like they did in the story", SET["scenes"]),
                 ("calm", "Calm effects", "smaller sparks, no confetti bits on hits", SET["calm"])]
         for i, (k, name, sub, on) in enumerate(rows):
-            r = pygame.Rect(24, 198 + i * 83, WIDTH - 48, 73)
+            r = pygame.Rect(24, 192 + i * 75, WIDTH - 48, 68)
             self._panel(surf, r)
             t = get_font(22).render(name, True, INK)
-            surf.blit(t, (r.x + 20, r.y + 10))
+            surf.blit(t, (r.x + 20, r.y + 7))
             t = fit_font(sub, 280, 14, 10, bold=False).render(sub, True, (122, 106, 102))
-            surf.blit(t, (r.x + 20, r.y + 42))
+            surf.blit(t, (r.x + 20, r.y + 38))
             if on is None:
-                q = pygame.Rect(r.right - 152, r.y + 13, 134, 46)
+                q = pygame.Rect(r.right - 152, r.y + 11, 134, 46)
                 pygame.draw.rect(surf, (150, 205, 150), q, border_radius=24)
                 pygame.draw.rect(surf, INK, q, 3, border_radius=24)
                 draw_outlined_text(surf, fit_font(stage.title(), 118, 18, 9), stage.title(), WHITE, INK, q.center, 2)
                 self.menu.hits.append((r, ("STAGE",)))
             else:
-                q = pygame.Rect(r.right - 104, r.y + 15, 84, 42)
+                q = pygame.Rect(r.right - 104, r.y + 13, 84, 42)
                 pygame.draw.rect(surf, (250, 190, 90) if on else GREY, q, border_radius=21)
                 pygame.draw.rect(surf, INK, q, 3, border_radius=21)
                 kx = q.right - 21 if on else q.x + 21
